@@ -1,0 +1,14 @@
+# What build.py makes
+/dist/
+__pycache__/
+
+# Painted by mockup/wallpaper.py, which build.py runs when they are missing
+/mockup/wallpaper.png
+/mockup/wallpaper.jpg
+
+# Written by mockup/build_mockup.py; the pictures of it are committed
+/mockup/project/
+
+# The C++ parts, from step 2 on
+/build/
+/build-*/

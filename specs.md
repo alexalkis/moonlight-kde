@@ -1,0 +1,149 @@
+# Moonlight
+
+A theme for KDE Plasma 6. The goal is the prettiest one there is. This file says what that
+means, what has been decided and why, and how far along it is.
+
+![The desktop at work](mockup/desktop-at-work.png)
+
+**The mock-up is the spec.** `mockup/desktop-at-work.png` and `mockup/desktop-at-rest.png` are
+what the finished theme has to look like. Where this text and the pictures disagree, ask; where the
+theme and the pictures disagree, the theme is wrong. Nothing ships that is uglier than they are.
+
+## 1. What makes it pretty
+
+1. **One idea, everywhere.** Panel, window frames, buttons, menus and terminal look as if the same
+   hand made them. Most themes stop at the panel, and the first settings dialog is plain Breeze.
+2. **Light that makes sense.** One light, and everything agrees about where it is.
+3. **Restraint.** Quiet neutrals and one accent, which always means something.
+4. **The boring parts.** Spacing, disabled text, focus rings, scrollbars. They are what is on the
+   screen all day.
+5. **Still pretty at six in the evening.** Text is comfortable after eight hours of it. A theme that
+   only looks good in a screenshot has failed.
+
+## 2. The rules
+
+**The moon is the only light.** It is at the upper right. An edge is brightest at its top right
+corner and fades away from it; shadows fall down and to the left. This holds for windows, menus,
+buttons, folders and the panel, whatever wallpaper is behind them.
+
+**Amber is lamplight, and only what is chosen or alive has it:** the selected item, the current
+place, a switch that is on, the default button, the running app in front, the text cursor, the
+active window's close button. Amber is never decoration. The one exception is the light inside a
+folder.
+
+**The window buttons are phases of the moon.** A crescent minimises, a half moon maximises, a lit
+lamp with a cross in it closes. In a window that is not active the lamp is out. They are told apart
+by shape, not only by colour.
+
+**A selection is a tint and a lit name,** not a slab of solid amber. A menu is the exception: one
+short row, under the pointer, can be solid.
+
+**The panel** floats at the bottom and runs the full width. The clock and the tray stay in the
+corner the hand expects, and it does not get cramped with ten windows open.
+
+**Type** is IBM Plex Sans, and IBM Plex Mono in the terminal. Plex Sans has Greek of the same quality
+as its Latin.
+
+## 3. Colours
+
+`palette.py` is the only place a colour is written down. Everything else is generated from it.
+
+| Name | Colour | For |
+|---|---|---|
+| `DEEP` | `#0d1022` | the terminal, and wells sunk into a window |
+| `NIGHT` | `#141830` | behind everything you read |
+| `DUSK` | `#1b203c` | windows |
+| `RAISED` | `#252b50` | title bars and toolbars |
+| `BUTTON` | `#2a3056` | buttons |
+| `LINE` | `#333a64` | separators, and edges away from the light |
+| `MOON` | `#b4c2fb` | an edge the light falls on |
+| `INK` | `#e8ebfb` | text |
+| `INK_DIM` | `#a6b0d6` | text that can wait |
+| `LAMP` | `#ffbe6b` | the accent (§2) |
+| `ON_LAMP` | `#2b1a0a` | text on amber |
+
+Links, visited links, good, warning and bad are in the same file. The warning orange is redder than
+the lamp on purpose, because the lamp is not a warning.
+
+**Text has to be readable.** `build.py` checks the text colours of the colour scheme and the terminal
+against their backgrounds, and stops if any is under 4.5:1. Ordinary text is far over: `INK` is
+14.7:1 on `NIGHT` and 13.4:1 on `DUSK`. Disabled text is not checked: Plasma derives it.
+
+The terminal's black is lifted off the background, or black text would vanish on it. Its bright
+black is lighter than usual, because that is what comments and hints are printed in.
+
+## 4. The wallpaper
+
+Athens on Christmas Eve 2026 at 21:00, looking east: Hymettus, the city, the lit Acropolis, and a
+chapel and cypresses on the near hill. `mockup/wallpaper.py` paints it, and it comes out the same
+every time.
+
+- **The stars are real**, from the Yale catalogue that Mpalitsa already has
+  (`../mpalitsa/src/gfx/stars.inc`). Orion is rising on its side and Sirius is over the Acropolis.
+- **The moon has its real face**, from NASA's lunar map (LRO, public domain,
+  [svs.gsfc.nasa.gov/4720](https://svs.gsfc.nasa.gov/4720)), and leans the way it does at that hour.
+  Its place is not real: it has to be where the light comes from (§2).
+- **The chapel is to be found, not noticed.** Its lamps are dim and have next to no halo. The
+  Acropolis is the warmest thing on the horizon, but it must not pull the eye off the windows.
+
+## 5. Day and night
+
+Moonlight is night at any hour, also at eleven in the morning. People choose it for how it looks,
+not for what time it is. When the sky is live (§6, step 5) it goes on following the real time by
+day, as if somebody had switched the sun off: those stars are up there, behind the daylight. So
+there is no special case, and no jump at sunrise.
+
+Later there may be a daytime twin, **Sunlight**: the same hills in the morning, light surfaces, and
+the sun where the moon was, so that every edge and shadow rule still holds. Plasma can already
+switch between two themes by the time of day, so we write no switch of our own.
+
+## 6. The steps
+
+Each one is usable without the next.
+
+| | Step | State |
+|---|---|---|
+| 1 | Colour scheme, Konsole colours, wallpaper as a picture | **built** |
+| 2 | Window decoration, with the moon-phase buttons | next |
+| 3 | Plasma style: panel, menus, popups | |
+| 4 | Application style in C++ (QStyle): buttons, lists, tabs, scrollbars | |
+| 5 | Live wallpaper plugin: the real sky, now | |
+
+Bundling them as one Global Theme comes when there is enough to bundle.
+
+**Step 1, as built.** The colours were tried on a window of ordinary controls, drawn off-screen in
+stock Breeze. The Konsole colours and the wallpaper package are installed but have not been looked
+at on a real desktop. With stock Breeze a selected row is a slab of solid amber, against §2; a colour
+scheme cannot change that, so it waits for step 4.
+
+**Step 5's settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up:
+whose sky, real time or a fixed hour, how strong the Milky Way is, and whether to show planets, city
+lights, clouds and constellations. The astronomy is Mpalitsa's `nightsky`, which has no SDL in it.
+Its view is to the south and this one is to the east, so its projection cannot be used as it is.
+
+The theme has no settings program of its own.
+
+## 7. Not decided
+
+- **Icons.** The folders in the mock-up are ours. The plan is to recolour Breeze's folders and leave
+  the rest; a whole icon set is hundreds of drawings.
+- **Splash, lock screen and cursors.** None is drawn yet.
+- **The horizon** may be too purple. It could go bluer and colder.
+- **The name.** Moonlight is also a well-known game-streaming program. We know, and like the name
+  anyway. Search the KDE Store for it before a release.
+- **The licence.**
+
+## 8. Files
+
+```
+palette.py            every colour, and the contrast sum
+build.py              writes the theme into dist/share; --install copies it to ~/.local/share
+mockup/
+  desktop-at-*.png    the spec, as pictures
+  build_mockup.py     draws them, as two web pages
+  wallpaper.py        paints the wallpaper; needs numpy, Pillow and ../mpalitsa
+  moon-map.jpg        NASA's map of the moon
+```
+
+`python3 build.py --install` never switches anything on. That is done in System Settings, or with
+`plasma-apply-colorscheme Moonlight`.
