@@ -62,8 +62,8 @@ IntensityEffect=0
     parts += [
         group('Button', p.BUTTON, p.LINE),
         group('Complementary', p.NIGHT, p.DUSK),
-        group('Header', p.RAISED, p.DUSK),
-        group('Header][Inactive', p.DUSK, p.RAISED),
+        group('Header', p.RAISED2, p.DUSK),
+        group('Header][Inactive', p.DUSK, p.RAISED2),
         group('Selection', p.LAMP, p.mix(p.LAMP, p.WARN, .35)),
         group('Tooltip', p.RAISED, p.DUSK),
         group('View', p.NIGHT, p.NIGHT2),

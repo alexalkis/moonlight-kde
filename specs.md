@@ -32,8 +32,9 @@ active window's close button. Amber is never decoration. The one exception is th
 folder.
 
 **The window buttons are phases of the moon.** A crescent minimises, a half moon maximises, a lit
-lamp with a cross in it closes. In a window that is not active the lamp is out. They are told apart
-by shape, not only by colour.
+lamp with a cross in it closes. In a window that is not active the lamp is out, until the pointer is
+on it. While a window is maximised its half moon is full. They are told apart by shape, not only by
+colour.
 
 **A selection is a tint and a lit name,** not a slab of solid amber. A menu is the exception: one
 short row, under the pointer, can be solid.
@@ -58,7 +59,8 @@ as its Latin.
 | `DEEP` | `#0d1022` | the terminal, and wells sunk into a window |
 | `NIGHT` | `#141830` | behind everything you read |
 | `DUSK` | `#1b203c` | windows |
-| `RAISED` | `#252b50` | title bars and toolbars |
+| `RAISED` | `#252b50` | the top of a title bar, tooltips |
+| `RAISED2` | `#1f2445` | the foot of a title bar, and the toolbar that goes on from it |
 | `BUTTON` | `#2a3056` | buttons |
 | `LINE` | `#333a64` | separators, and edges away from the light |
 | `MOON` | `#b4c2fb` | an edge the light falls on |
@@ -114,8 +116,8 @@ Each one is usable without the next.
 | | Step | State |
 |---|---|---|
 | 1 | Colour scheme, Konsole colours, wallpaper as a picture | **built** |
-| 2 | Window decoration, with the moon-phase buttons | next |
-| 3 | Plasma style: panel, menus, popups | |
+| 2 | Window decoration, with the moon-phase buttons | **built** |
+| 3 | Plasma style: panel, menus, popups | next |
 | 4 | Application style in C++ (QStyle): buttons, lists, tabs, scrollbars | |
 | 5 | Live wallpaper plugin: the real sky, now | |
 
@@ -125,6 +127,22 @@ Bundling them as one Global Theme comes when there is enough to bundle.
 stock Breeze, and then, with the Konsole colours and the wallpaper, on a whole Plasma desktop in a
 window (`try.sh`). With stock Breeze a selected row is a slab of solid amber, against §2; a colour
 scheme cannot change that, so it waits for step 4.
+
+**Step 2, as built.** `decoration/` is a KDecoration3 plugin in C++. Its colours and its paper are
+generated from `palette.py` and `paper.py` when it is built. The edge is one logical pixel, rounded to
+whole screen pixels, and shades from the upper right. The title is on the left; the buttons go where
+System Settings puts them, and the kinds the mock-up does not have are plain strokes. In a maximised
+window the corner of the screen presses the last button. The border size setting is ignored: there is
+always just the edge.
+
+It was tested in a KWin without a screen. At 1.75x: minimise, maximise, close, the screen corner, a
+double click on the title, and that hovering leaves no trace. At 1x and 1.75x: that the paper is not
+scaled. The strokes for shade, help, all desktops, the application menu and hiding from screen
+capture have not been looked at. In the mock-up the file manager's buttons are in its toolbar. That cannot be
+done from a decoration, so real windows have a title bar above the toolbar.
+
+It is not installed by `build.py`, because KWin only looks for plugins in Qt's own directories.
+`cmake --install` puts it there and needs root and the prefix `/usr`. `try.sh` needs neither.
 
 **The paper** arrives in pieces: title bars with step 2, the panel and popups with step 3, the rest
 with step 4. Apps that paint their own backgrounds stay flat: System Settings and Discover, which are
@@ -155,6 +173,8 @@ palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
 try.sh                the theme on a whole Plasma desktop, in a window, with its own settings
+decoration/           the window frames, in C++; needs libkdecorations3-dev
+  generate.py         writes palette.h and paper.png for them
 mockup/
   desktop-at-*.png    the spec, as pictures
   build_mockup.py     draws them, as two web pages

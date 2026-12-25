@@ -45,6 +45,10 @@ rm -rf "$try"
 mkdir -p "$try"/{config,data,cache,state}
 mkdir -m 700 "$try/run"
 python3 build.py
+[ -d /usr/include/KDecoration3 ] || [ -d build/kdecoration ] || {
+    echo "$0: the window frames need libkdecorations3-dev" >&2; exit 1; }
+cmake -S decoration -B build/decoration -DCMAKE_PREFIX_PATH="$PWD/build/kdecoration/usr" > "$try/build.log" &&
+    cmake --build build/decoration >> "$try/build.log" || { tail -30 "$try/build.log"; exit 1; }
 cp -r dist/share/. "$try/data/"
 
 cat > "$try/data/konsole/Moonlight.profile" <<END
@@ -56,9 +60,10 @@ Name=Moonlight
 Parent=FALLBACK/
 END
 printf '[Desktop Entry]\nDefaultProfile=Moonlight.profile\n' > "$try/config/konsolerc"
-printf '[Icons]\nTheme=breeze-dark\n[General]\nfont=IBM Plex Sans,10\n' > "$try/config/kdeglobals"
+printf '[Icons]\nTheme=breeze-dark\n[General]\nfont=IBM Plex Sans,10\n[WM]\nactiveFont=IBM Plex Sans,10\n' > "$try/config/kdeglobals"
+printf '[org.kde.kdecoration2]\nlibrary=moonlight\nButtonsOnLeft=\nButtonsOnRight=HIAX\n' > "$try/config/kwinrc"
 
 export XDG_CONFIG_HOME=$try/config XDG_DATA_HOME=$try/data XDG_CACHE_HOME=$try/cache \
-       XDG_STATE_HOME=$try/state XDG_RUNTIME_DIR=$try/run
+       XDG_STATE_HOME=$try/state XDG_RUNTIME_DIR=$try/run QT_PLUGIN_PATH=$PWD/build/decoration/plugins
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS QT_QPA_PLATFORM
 dbus-run-session -- "$PWD/try.sh" --session > "$try/log" 2>&1 9>&- || { tail -20 "$try/log"; exit 1; }

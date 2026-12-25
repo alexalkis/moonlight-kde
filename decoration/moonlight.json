@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Id": "moonlight",
+        "Name": "Moonlight",
+        "Description": "Paper title bars, lit by the moon"
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "recommendedBorderSize": "None"
+    }
+}

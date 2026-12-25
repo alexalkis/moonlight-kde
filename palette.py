@@ -24,6 +24,16 @@ WARN    = '#ffa35c'  # redder than the lamp, which is not a warning
 BAD     = '#ff857c'
 SEA     = '#7fcfd6'
 
+# Window frames
+RAISED2 = '#1f2445'  # a title bar shades from RAISED at the top to this
+EDGE    = ((0, MOON), (.16, '#5b679f'), (.48, LINE), (1, '#262b4d'))  # from the upper right
+PHASE   = '#c9d3fb'  # the moons that minimise and maximise
+PHASE_DIM = '#8d98c4'
+LAMP_OUT = '#7d86b0'
+WICK    = '#3a2412'  # the cross in the lamp
+GLOW    = '#ffb25a'
+SHADE   = '#040510'  # shadows
+
 
 def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
