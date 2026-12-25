@@ -38,6 +38,11 @@ by shape, not only by colour.
 **A selection is a tint and a lit name,** not a slab of solid amber. A menu is the exception: one
 short row, under the pointer, can be solid.
 
+**Surfaces are soft paper.** Title bars, toolbars, sidebars, dialogs, menus and the panel are dark
+paper, and the moon lights its bumps from the upper right. Whatever you read or press is smooth: file
+lists, editors, the terminal, fields and buttons. Menus have it at half the strength of the rest,
+because they are small and full of text. If you notice the paper before the words, it is too strong.
+
 **The panel** floats at the bottom and runs the full width. The clock and the tray stay in the
 corner the hand expects, and it does not get cramped with ten windows open.
 
@@ -68,6 +73,11 @@ the lamp on purpose, because the lamp is not a warning.
 **Text has to be readable.** `build.py` checks the text colours of the colour scheme and the terminal
 against their backgrounds, and stops if any is under 4.5:1. Ordinary text is far over: `INK` is
 14.7:1 on `NIGHT` and 13.4:1 on `DUSK`. Disabled text is not checked: Plasma derives it.
+
+The paper (§2) comes from `paper.py`, as a tile laid over the surface's colour. It is drawn one tile
+pixel to one screen pixel, whatever the desktop's scale: scaled, it blurs. At its lightest point on
+`DUSK`, `INK` is still 12.4:1 and `INK_DIM` 6.9:1. The pictures here are 1920x1080, half the size of
+the screen it was chosen on, so they show the paper a little weaker than it is.
 
 The terminal's black is lifted off the background, or black text would vanish on it. Its bright
 black is lighter than usual, because that is what comments and hints are printed in.
@@ -112,9 +122,14 @@ Each one is usable without the next.
 Bundling them as one Global Theme comes when there is enough to bundle.
 
 **Step 1, as built.** The colours were tried on a window of ordinary controls, drawn off-screen in
-stock Breeze. The Konsole colours and the wallpaper package are installed but have not been looked
-at on a real desktop. With stock Breeze a selected row is a slab of solid amber, against §2; a colour
+stock Breeze, and then, with the Konsole colours and the wallpaper, on a whole Plasma desktop in a
+window (`try.sh`). With stock Breeze a selected row is a slab of solid amber, against §2; a colour
 scheme cannot change that, so it waits for step 4.
+
+**The paper** arrives in pieces: title bars with step 2, the panel and popups with step 3, the rest
+with step 4. Apps that paint their own backgrounds stay flat: System Settings and Discover, which are
+QML, and Chrome and GTK apps. Whether a Plasma style can draw the tile unscaled at 1.75x is not known
+yet. Try that first in step 3.
 
 **Step 5's settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up:
 whose sky, real time or a fixed hour, how strong the Milky Way is, and whether to show planets, city
@@ -137,7 +152,9 @@ The theme has no settings program of its own.
 
 ```
 palette.py            every colour, and the contrast sum
+paper.py              the paper, as a tile; needs numpy and Pillow
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
+try.sh                the theme on a whole Plasma desktop, in a window, with its own settings
 mockup/
   desktop-at-*.png    the spec, as pictures
   build_mockup.py     draws them, as two web pages

@@ -12,3 +12,4 @@ __pycache__/
 # The C++ parts, from step 2 on
 /build/
 /build-*/
+/.try.lock

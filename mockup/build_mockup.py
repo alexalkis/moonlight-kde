@@ -5,6 +5,12 @@ import sys, os
 R=os.path.dirname(os.path.abspath(__file__))+'/project/'
 WALL=sys.argv[1]
 os.makedirs(R, exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import paper as pp
+_sheet=pp.sheet()
+pp.tile(pp.SOFT*_sheet, R+'paper.png'); pp.tile(pp.MENU*_sheet, R+'paper-menu.png')
+# One tile pixel is one screen pixel on a screen at 2x, where the mock-up is 3840x2160.
+SOFT=f'url(paper.png) 0 0/{pp.N//2}px {pp.N//2}px'
 ic=lambda d,s=18,c='currentColor',w=1.6:f'<svg aria-hidden="true" width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" style="flex:none">{d}</svg>'
 P=dict(
  home='<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', doc='<path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>',
@@ -19,7 +25,7 @@ P=dict(
  vol='<path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>', net='<path d="M3 10a13 13 0 0118 0M6 13.5a8.500 8.500 0 0112 0M9 17a4 4 0 016 0"/>', bat='<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21.500 11v3M6 11v3M9 11v3M12 11v3"/>', bell='<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',
  folder='<path d="M3 6h6l2 3h10v10H3z"/>', mouse='<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>', info='<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.01"/>',
  up='<path d="M6 15l6-6 6 6"/>')
-EDGE='border:1px solid transparent;background:linear-gradient(#1b203c,#1b203c) padding-box,linear-gradient(222deg,#b4c2fb 0%,#5b679f 16%,#333a64 48%,#262b4d 100%) border-box;border-radius:12px;box-shadow:-3px 5px 12px rgba(4,5,16,.42),-18px 32px 72px rgba(4,5,16,.58)'
+EDGE='border:1px solid transparent;background:'+SOFT+' padding-box,linear-gradient(#1b203c,#1b203c) padding-box,linear-gradient(222deg,#b4c2fb 0%,#5b679f 16%,#333a64 48%,#262b4d 100%) border-box;border-radius:12px;box-shadow:-3px 5px 12px rgba(4,5,16,.42),-18px 32px 72px rgba(4,5,16,.58)'
 def gadgets(dim=False):
     b='width:26px;height:26px;padding:0;border:0;background:transparent;display:grid;place-items:center;border-radius:13px'
     a='#8d98c4' if dim else '#c9d3fb'; lamp='#7d86b0' if dim else '#ffbe6b'
@@ -58,7 +64,7 @@ def place(n,i,on=False):
     return f'<button style="{st};border:0;border-radius:7px;height:32px;padding:0 10px;display:flex;align-items:center;gap:10px;font:14px \'IBM Plex Sans\',sans-serif;text-align:left">{ic(P[i],17)}{n}</button>'
 sec=lambda n:f'<div style="font-size:12px;color:#9ba5cc;padding:14px 10px 5px">{n}</div>'
 dolphin=f'''<section aria-label="Files" style="position:absolute;left:70px;top:60px;width:1010px;height:646px;display:flex;flex-direction:column;overflow:hidden;{EDGE}">
-<header style="height:52px;box-sizing:border-box;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px 0 14px;background:linear-gradient(#252b50,#1f2445)">
+<header style="height:52px;box-sizing:border-box;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px 0 14px;background:{SOFT},linear-gradient(#252b50,#1f2445)">
 <button aria-label="Back" style="{TOOL}">{ic(P['back'])}</button><button aria-label="Forward" style="{TOOL};color:#6f79a6">{ic(P['fwd'])}</button>
 <nav aria-label="Location" style="flex:1;height:34px;margin:0 8px;border-radius:7px;background:#12162c;box-shadow:inset 0 1px 3px rgba(4,5,16,.6),0 0 0 1px #333a64;display:flex;align-items:center;gap:4px;padding:0 12px;font-size:14px;color:#aeb8de">{ic(P['home'],16,'#ffbe6b')}<span style="padding-left:4px">Home</span>{ic(P['chev'],14)}<span style="color:#e8ebfb;font-weight:500">Athens</span></nav>
 <button aria-label="Search" style="{TOOL}">{ic(P['find'])}</button><button aria-label="Icons" style="{TOOL};background:#343c68;color:#ffbe6b">{ic(P['grid'])}</button><button aria-label="Details" style="{TOOL}">{ic(P['rows'])}</button><button aria-label="Menu" style="{TOOL}">{ic(P['menu'])}</button>
@@ -72,7 +78,7 @@ def mi(n,i,k='',hot=False,arrow=False):
     r=ic(P['chev'],14) if arrow else f'<span style="font-size:13px;color:{"#5a3a18" if hot else "#9ba5cc"}">{k}</span>'
     return f'<button style="{st};border:0;border-radius:6px;height:32px;padding:0 10px;display:flex;align-items:center;gap:11px;font-family:\'IBM Plex Sans\',sans-serif;font-size:14px;text-align:left;width:100%">{ic(P[i],16)}<span style="flex:1">{n}</span>{r}</button>'
 rule='<div style="height:1px;background:#333a64;margin:5px 8px"></div>'
-menu=f'''<div aria-label="File menu" style="position:absolute;left:776px;top:322px;width:262px;padding:6px;box-sizing:border-box;{EDGE.replace('border-radius:12px','border-radius:10px')}">
+menu=f'''<div aria-label="File menu" style="position:absolute;left:776px;top:322px;width:262px;padding:6px;box-sizing:border-box;{EDGE.replace('border-radius:12px','border-radius:10px').replace('paper.png','paper-menu.png')}">
 {mi('Open','open','Enter')}{mi('Open with','wall','',False,True)}{rule}{mi('Set as wallpaper','pic','',True)}{rule}{mi('Cut','cut','Ctrl+X')}{mi('Copy','copy','Ctrl+C')}{mi('Rename','pen','F2')}{mi('Move to Trash','trash','Del')}</div>'''
 def row(l,c): return f'<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:34px"><span>{l}</span>{c}</div>'
 def switch(l,on): 
@@ -89,7 +95,7 @@ chk=lambda t,on:f'<label style="display:flex;gap:9px;align-items:center;min-heig
 slider='<span style="position:relative;width:100%;height:20px;display:block"><span style="position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;background:#12162c;box-shadow:0 0 0 1px #333a64"></span><span style="position:absolute;left:0;width:62%;top:8px;height:4px;border-radius:2px;background:linear-gradient(90deg,#b87a45,#ffbe6b)"></span><span style="position:absolute;left:calc(62% - 9px);top:1px;width:18px;height:18px;border-radius:9px;background:linear-gradient(210deg,#fff,#c3cdf5);box-shadow:-1px 2px 5px rgba(4,5,16,.6)"></span></span>'
 spin=f'<button disabled style="width:104px;height:34px;padding:0 10px 0 14px;border-radius:7px;border:1px solid #2a3056;background:#1b203c;color:#7f89b3;font:14px \'IBM Plex Sans\',sans-serif;display:flex;align-items:center;justify-content:space-between">21:00 {ic(P["cdown"],14)}</button>'
 dialog=f'''<section aria-label="Desktop and Wallpaper" style="position:absolute;left:1126px;top:60px;width:536px;overflow:hidden;font-size:14px;{EDGE}">
-<header style="height:42px;display:flex;align-items:center;padding:0 12px 0 18px;background:linear-gradient(#252b50,#1f2445)"><span style="flex:1;font-weight:600;color:#b3bde2">Desktop and Wallpaper</span>{gadgets(True)}</header>
+<header style="height:42px;display:flex;align-items:center;padding:0 12px 0 18px;background:{SOFT},linear-gradient(#252b50,#1f2445)"><span style="flex:1;font-weight:600;color:#b3bde2">Desktop and Wallpaper</span>{gadgets(True)}</header>
 <div style="display:flex;border-top:1px solid #2a3056;border-bottom:1px solid #2a3056">
 <nav aria-label="Categories" style="width:118px;box-sizing:border-box;flex:none;padding:10px 8px;display:flex;flex-direction:column;gap:3px;background:#141830;border-right:1px solid #2a3056">{cat('Wallpaper','pic',True)}{cat('Icons','grid')}{cat('Location','folder')}{cat('Mouse Actions','mouse')}{cat('About','info')}</nav>
 <div style="flex:1;min-width:0;padding:14px 22px 14px 12px;display:flex;flex-direction:column;gap:8px">
@@ -109,7 +115,7 @@ def kv(k,v,n): return f'{c(B,k.ljust(9))} {c(K,"=")} {c(A,v)}   {c(K,"# "+n)}'
 PS=f'{c(G,"athens")} {c(B,"~/moonlight")} {c(A,"❯")} '
 sw=''.join(f'<span style="display:inline-block;width:34px;height:16px;background:{x}"></span>' for x in ['#2b3360','#ff857c','#a9c77b','#ffbe6b','#93a8ff','#d79bd0','#7fcfd6','#e8ebfb'])
 term=f'''<section aria-label="Terminal" style="position:absolute;left:690px;top:640px;width:680px;height:352px;display:flex;flex-direction:column;overflow:hidden;{EDGE}">
-<header style="height:38px;flex:none;display:flex;align-items:center;padding:0 10px 0 16px;background:#1b203c;font-size:14px;color:#a6b0d6"><span style="flex:1">moonlight: Terminal</span>{gadgets(True)}</header>
+<header style="height:38px;flex:none;display:flex;align-items:center;padding:0 10px 0 16px;background:{SOFT},#1b203c;font-size:14px;color:#a6b0d6"><span style="flex:1">moonlight: Terminal</span>{gadgets(True)}</header>
 <pre style="margin:0;flex:1;background:#0d1022;padding:14px 18px;font:14px/21px 'IBM Plex Mono',monospace;color:#d5dbf6">{PS}cat night.colors
 {c(V,"[Moonlight]")}
 {kv("night","#141830","behind everything you read")}
@@ -134,7 +140,7 @@ def task(n,state):
 def panel(run):
     t=''.join(f'<button aria-label="{n}" style="width:32px;height:36px;padding:0;border:0;background:transparent;color:#d5dbf6;display:grid;place-items:center">{ic(P[i],18)}</button>' for n,i in (('More','up'),('Notifications','bell'),('Volume','vol'),('Network','net'),('Battery','bat')))
     s=(2,1,0,0,0) if run else (0,)*5
-    return f'''<div aria-label="Panel" style="position:absolute;left:12px;right:12px;bottom:12px;height:54px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 8px;border:1px solid transparent;border-radius:14px;background:linear-gradient(rgba(24,28,56,.93),rgba(18,21,44,.93)) padding-box,linear-gradient(262deg,#b4c2fb,#5b679f 18%,#30375f 60%,#282d50) border-box;box-shadow:-6px 10px 30px rgba(4,5,16,.5)">
+    return f'''<div aria-label="Panel" style="position:absolute;left:12px;right:12px;bottom:12px;height:54px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 8px;border:1px solid transparent;border-radius:14px;background:{SOFT} padding-box,linear-gradient(rgba(24,28,56,.93),rgba(18,21,44,.93)) padding-box,linear-gradient(262deg,#b4c2fb,#5b679f 18%,#30375f 60%,#282d50) border-box;box-shadow:-6px 10px 30px rgba(4,5,16,.5)">
 <button aria-label="Launcher" style="width:46px;height:44px;padding:0;border:0;border-radius:9px;background:transparent;display:grid;place-items:center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 36 36"><path d="M24 5A14 14 0 1 0 32 23 11.500 11.500 0 0 1 24 5z" fill="#dfe6ff"/><circle cx="30" cy="11.500" r="2.200" fill="#ffbe6b"/></svg></button>
 <span style="width:1px;height:26px;background:#3c4474;margin:0 6px"></span>{''.join(task(n,q) for n,q in zip(('Files','Terminal','Settings','Web','Music'),s))}
 <span style="flex:1"></span>{t}<span style="width:1px;height:26px;background:#3c4474;margin:0 10px"></span>
