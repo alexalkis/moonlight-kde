@@ -91,12 +91,18 @@ bool Decoration::init()
     connect(w, &Window::captionChanged, this, repaint);
     connect(settings().get(), &Settings::reconfigured, this, relayout);
     connect(settings().get(), &Settings::fontChanged, this, relayout);
-    connect(m_left.get(), &Group::geometryChanged, this, repaint);
-    // A button that comes or goes moves the ones to its left.
-    connect(m_right.get(), &Group::geometryChanged, this, [this] {
+    // Buttons that come, go or change places move the others. A group says so in the middle of
+    // laying itself out, and would miss being moved then, so it is done just after.
+    const auto replace = [this] {
         placeButtons();
         update();
-    });
+    };
+    // The borders set in layout() count only once KWin has taken them.
+    connect(this, &KDecoration3::Decoration::bordersChanged, this, replace);
+    connect(m_left.get(), &Group::geometryChanged, this, replace, Qt::QueuedConnection);
+    connect(m_right.get(), &Group::geometryChanged, this, replace, Qt::QueuedConnection);
+    connect(settings().get(), &Settings::decorationButtonsLeftChanged, this, replace, Qt::QueuedConnection);
+    connect(settings().get(), &Settings::decorationButtonsRightChanged, this, replace, Qt::QueuedConnection);
 
     layout();
     return true;
@@ -236,7 +242,7 @@ void Decoration::paintEdge(QPainter *painter, const QRectF &frame) const
 void Decoration::paintTitle(QPainter *painter) const
 {
     const auto end = [](qreal buttons, qreal text) { return buttons > 0 ? buttons + 8 : text; };
-    const qreal left = end(m_left->geometry().width() > 0 ? m_left->geometry().right() : 0, TextInset);
+    const qreal left = end(!m_left->buttons().isEmpty() && m_left->geometry().width() > 0 ? m_left->geometry().right() : 0, TextInset);
     const qreal right = end(m_right->geometry().width() > 0 ? rect().width() - m_right->geometry().left() : 0, TextInset);
     const QRectF room(left, borderTop() - titleHeight(), rect().width() - left - right, titleHeight());
     if (room.width() < 1) {

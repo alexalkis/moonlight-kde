@@ -157,6 +157,61 @@ def live_wallpaper():
     shutil.copy(os.path.join(ROOT, 'mockup', 'wallpaper.jpg'), os.path.join(out, 'still.jpg'))
 
 
+def global_theme():
+    """One entry in System Settings that chooses all the rest. What it names has to be installed."""
+    base = 'plasma/look-and-feel/moonlight'
+    write(f'{base}/metadata.json', json.dumps({'KPackageStructure': 'Plasma/LookAndFeel', 'KPlugin': {
+        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'moonlight', 'Name': 'Moonlight',
+        'Description': 'A moonlit night: soft paper, and lamps where something is alive'},
+        'X-Plasma-APIVersion': '2'}, indent=4) + '\n')
+    # Plasma 6.6 looks for the fonts' names in each other's groups before it takes them from
+    # the right ones, so they are in both. And without a splash it would choose ours, which
+    # there is not yet.
+    write(f'{base}/contents/defaults', """[kdeglobals][KDE]
+widgetStyle=Moonlight
+
+[kdeglobals][General]
+ColorScheme=Moonlight
+font=IBM Plex Sans,10
+menuFont=IBM Plex Sans,10
+toolBarFont=IBM Plex Sans,10
+smallestReadableFont=IBM Plex Sans,8
+fixed=IBM Plex Mono,10
+activeFont=IBM Plex Sans,10
+
+[kdeglobals][WM]
+activeFont=IBM Plex Sans,10
+font=IBM Plex Sans,10
+
+[kdeglobals][Icons]
+Theme=breeze-dark
+
+[plasmarc][Theme]
+name=moonlight
+
+[kwinrc][org.kde.kdecoration2]
+library=moonlight
+theme=Moonlight
+
+[ksplashrc][KSplash]
+Theme=org.kde.breeze.desktop
+
+[Wallpaper]
+Image=MoonlightAthens
+""")
+    write(f'{base}/contents/layouts/defaults', """[kwinrc][org.kde.kdecoration2]
+ButtonsOnLeft=
+ButtonsOnRight=HIAX
+""")
+    # The only way a Global Theme can choose a wallpaper that is not a picture. Plasma runs it
+    # on a new desktop, or if asked for the layout, after taking the old panels away.
+    write(f'{base}/contents/layouts/org.kde.plasma.desktop-layout.js', """loadTemplate("org.kde.plasma.desktop.defaultPanel")
+for (const p of panels()) p.floating = true
+for (const d of desktops()) d.wallpaperPlugin = "moonlight.sky"
+""")
+    shutil.copytree(os.path.join(ROOT, 'previews'), os.path.join(OUT, base, 'contents', 'previews'))
+
+
 if '--shader' in sys.argv:
     qsb = next((q for q in (shutil.which('qsb'), '/usr/lib/qt6/bin/qsb', os.path.join(ROOT, 'build/qsb/usr/lib/qt6/bin/qsb'))
                 if q and os.path.exists(q)), None)
@@ -167,7 +222,7 @@ if '--shader' in sys.argv:
 
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()
-konsole(); wallpaper(); live_wallpaper()
+konsole(); wallpaper(); live_wallpaper(); global_theme()
 for where, bg in plasma_style.grounds().items():
     readable(where, p.INK, bg)
     readable(where + ', dim text', p.INK_DIM, bg)

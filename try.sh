@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$(readlink -f "$0")")"
 
 if [ "$1" = --session ]; then            # inside the new D-Bus session
-    QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme Moonlight
+    QT_QPA_PLATFORM=offscreen plasma-apply-lookandfeel --apply moonlight --resetLayout
     exec kwin_wayland --wayland-display "$HOST_DISPLAY" --socket wayland-moonlight \
         --width "$W" --height "$H" --xwayland --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$PWD/try.sh --desktop"
@@ -19,15 +19,6 @@ if [ "$1" = --desktop ]; then            # inside the new KWin
     dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY XAUTHORITY QT_QPA_PLATFORM
     plasmashell --no-respawn &
     shell=$!
-    # It can't take a wallpaper until it is up. And Kubuntu's own panel does not float; the
-    # mock-up's does.
-    for _ in $(seq 40); do
-        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s '
-            for (const d of desktops()) d.wallpaperPlugin = "moonlight.sky"
-            for (const p of panels()) p.floating = true
-            print(panels().length && desktops().map(d => d.wallpaperPlugin))' | grep moonlight.sky && break
-        sleep .5
-    done
     dolphin "$THEME_DIR" &
     konsole --workdir "$THEME_DIR" &
     wait $shell
@@ -70,13 +61,11 @@ Name=Moonlight
 Parent=FALLBACK/
 END
 printf '[Desktop Entry]\nDefaultProfile=Moonlight.profile\n' > "$try/config/konsolerc"
-printf '[Icons]\nTheme=breeze-dark\n[General]\nfont=IBM Plex Sans,10\nmenuFont=IBM Plex Sans,10\ntoolBarFont=IBM Plex Sans,10\nsmallestReadableFont=IBM Plex Sans,8\n[WM]\nactiveFont=IBM Plex Sans,10\n[KDE]\nwidgetStyle=Moonlight\n' > "$try/config/kdeglobals"
-printf '[org.kde.kdecoration2]\nlibrary=moonlight\nButtonsOnLeft=\nButtonsOnRight=HIAX\n' > "$try/config/kwinrc"
-
-printf '[Theme]\nname=moonlight\n' > "$try/config/plasmarc"
 # The Welcome Center opens unless it has been seen in this version.
 printf '[General]\nLastSeenVersion=%s\n' "$(plasmashell --version 2>/dev/null | cut -d' ' -f2)" > "$try/config/plasma-welcomerc"
 
+# A Global Theme writes to kdedefaults, which a real login puts on this path.
+export XDG_CONFIG_DIRS=$try/config/kdedefaults:/etc/xdg
 export XDG_CONFIG_HOME=$try/config XDG_DATA_HOME=$try/data XDG_CACHE_HOME=$try/cache \
        XDG_STATE_HOME=$try/state XDG_RUNTIME_DIR=$try/run QT_PLUGIN_PATH=$PWD/build/decoration/plugins:$PWD/build/style/plugins
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS QT_QPA_PLATFORM

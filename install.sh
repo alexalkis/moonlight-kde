@@ -22,7 +22,7 @@ frames=org.kde.kdecoration3/moonlight.so
 style=styles/moonlightstyle.so
 
 if [ "$1" = --uninstall ]; then
-    for f in plasma/desktoptheme/moonlight plasma/wallpapers/moonlight.sky wallpapers/MoonlightAthens \
+    for f in plasma/look-and-feel/moonlight plasma/desktoptheme/moonlight plasma/wallpapers/moonlight.sky wallpapers/MoonlightAthens \
              color-schemes/Moonlight.colors konsole/Moonlight.colorscheme; do
         [ -e "$share/$f" ] && rm -r "${share:?}/$f" && echo "removed $share/$f"
     done
@@ -80,17 +80,13 @@ python3 build.py --install
 
 cat <<END
 
-Moonlight is installed. Nothing is switched on yet. In System Settings, under Colours & Themes:
-  Colours              Moonlight
-  Plasma Style         Moonlight
+Moonlight is installed. Nothing is switched on yet. That takes one choice, in System Settings:
+  Colours & Themes, Global Theme: Moonlight
+It asks what to apply. "Desktop and window layout" brings the live wallpaper, but it also replaces your
+panels and widgets with new ones. To keep yours, leave it out and choose the wallpaper by hand:
+right-click the desktop, Desktop and Wallpaper, Wallpaper type: Moonlight.
+Plasma does not remember what you had. The Global Theme page can save it as a theme of your own first.
+Konsole has its own setting: Settings, Edit Current Profile, Appearance: Moonlight.
 END
-[ "$1" = --home ] || cat <<END
-  Window Decorations   Moonlight
-  Application Style    Moonlight
-END
-cat <<END
-The wallpaper: right-click the desktop, Desktop and Wallpaper, Wallpaper type: Moonlight.
-Konsole: Settings, Edit Current Profile, Appearance: Moonlight.
-The font, under Text & Fonts: IBM Plex Sans.
-END
+[ "$1" != --home ] || echo "Without the window frames and the application style, those two stay Breeze or what they were."
 [ "$1" = --home ] || echo "After an update, log out and in again to get the new window frames and style."

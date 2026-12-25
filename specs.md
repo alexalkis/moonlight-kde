@@ -128,7 +128,7 @@ Each one is usable without the next.
 | 4 | Application style in C++ (QStyle): menus, buttons, lists, tabs, scrollbars | **built** |
 | 5 | Live wallpaper plugin: the real sky, now | **built** |
 
-Bundling them as one Global Theme comes when there is enough to bundle.
+All five are bundled as one Global Theme, below.
 
 **Step 1, as built.** The colours were tried on a window of ordinary controls, drawn off-screen in
 stock Breeze, and then, with the Konsole colours and the wallpaper, on a whole Plasma desktop in a
@@ -295,6 +295,21 @@ RTX 3080, X11, and turning a screen while it runs.
 Known limits: windows that cover the desktop between them without being maximised do not stop it. In
 the overview a covered desktop shows the sky from when it was covered.
 
+**The Global Theme** is one entry in System Settings that chooses all the rest; `build.py` writes it. It
+brings the colours, both styles, the window frames, Breeze's dark icons and the fonts. The cursor stays
+as it was. There is no splash of ours yet, so it names Breeze's; without that, Plasma would look for one.
+
+Plasma treats the live wallpaper and the order of the window buttons as layout. Applying the layout is a
+separate choice there, and it replaces the panels and widgets with a new floating panel. Without it,
+the wallpaper is chosen by hand. Plasma does not remember the settings it replaces, but the same page
+can first save them as a theme.
+
+It was tested in a KWin without a screen: on a Breeze desktop in use, without the layout and then with
+it; on a new desktop; and without the two C++ parts, where Breeze's stay. It is listed in System Settings,
+but was applied with `plasma-apply-lookandfeel`, not by clicking there. `try.sh` uses it. It showed two
+faults in the window frames, now mended: in windows already open, the buttons went missing when the
+frames were switched on, and were misplaced when their order was changed.
+
 The theme has no settings program of its own.
 
 ## 7. Not decided
@@ -315,6 +330,7 @@ paper.py              the paper, as a tile; needs numpy and Pillow
 plasma_style.py       the Plasma style, as SVGs; build.py runs it
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
 install.sh            builds and installs all of it; --home does without root, --uninstall undoes it
+previews/             what System Settings shows of the Global Theme: a real desktop
 try.sh                the theme on a whole Plasma desktop, in a window, with its own settings
 decoration/           the window frames, in C++; needs libkdecorations3-dev
   generate.py         writes palette.h and paper.png for them
@@ -347,5 +363,5 @@ is missing. It was tried in a sandbox with a stand-in for sudo: installing, upda
 `--home`, and a fresh copy without the packages. Not tried: the real sudo and apt, and other
 distributions.
 
-Neither it nor `build.py --install` ever switches anything on. That is done in System Settings, or with
-`plasma-apply-colorscheme Moonlight` and `plasma-apply-desktoptheme moonlight`.
+Neither it nor `build.py --install` ever switches anything on. That is done in System Settings, under
+Global Theme, or with `plasma-apply-lookandfeel --apply moonlight`; `--resetLayout` adds the layout.
