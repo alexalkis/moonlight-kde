@@ -51,6 +51,7 @@ WallpaperItem {
         now: root.now
         latitude: root.place.lat
         longitude: root.place.lon
+        looking: root.configuration.Looking
         milkyWay: root.configuration.MilkyWay / 100
         planets: root.configuration.Planets
         cityLights: root.configuration.CityLights

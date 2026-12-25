@@ -237,12 +237,15 @@ needs root. The land, the city, the clouds and the moon's face are pictures, pai
 The sky is worked out: 9,095 stars of the whole sky from the Yale catalogue, five planets, the Milky Way
 and 81 constellation figures.
 
-- **The sky** is the one over the chosen place, looking a little north of due east (78°), wherever that
-  is. On the mock-up's date it is the mock-up's sky, with one difference: the Milky Way is where it
-  really is, and the bright patch the mock-up had over the Acropolis is gone.
+- **The sky** is the one over the chosen place, looking east, south, west or north, or along any compass
+  bearing from 0 to 359. East is the default. The land is the same whichever way it is: only the sky
+  turns. Mpalitsa's title looks south, so that is the choice that resembles it. The mock-up looks a
+  little north of east: at 78, on its date, this is its sky, with one difference: the Milky Way is where
+  it really is, and the bright patch the mock-up had over the Acropolis is gone.
 - **The moon** stays at the upper right (§2). Its phase is real, and the dark side has earthshine. At new
   moon a thin crescent is left, and the glow never falls under 60%, because the theme's light has to
-  come from somewhere. Its tilt depends on the latitude only: in Sydney it is the other way up.
+  come from somewhere. Its tilt depends on the latitude and on which way the sky looks: as it rises,
+  looking east; as it sets, looking west; upright between. In Sydney it is the other way up.
 - **Clouds** are low flat bands, and drift.
 - **It draws once in ten seconds**, in which a star moves one pixel of a 4K screen, and once a minute
   when it is set to a fixed hour, if there is anything new. Nothing twinkles. Twinkling was measured in
@@ -254,9 +257,9 @@ and 81 constellation figures.
 - **Screens.** A taller screen gets more sky, a wider one more hills, up to 32:9. A narrow one keeps the
   right side, with the moon and the Acropolis.
 - **The settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up: whose sky,
-  real time or a fixed hour, how strong the Milky Way is, and planets, city lights, clouds and
-  constellations. The places are the 418 of the system's time zone list, so there is no network. Typing
-  finds one.
+  which way it looks, real time or a fixed hour, how strong the Milky Way is, and planets, city lights,
+  clouds and constellations. The places are the 418 of the system's time zone list, so there is no
+  network. Typing finds one.
 - **Without a graphics card** it shows the mock-up's picture, standing still.
 
 The astronomy was ported from Mpalitsa's `nightsky` with precession added; Mpalitsa was not touched.

@@ -19,6 +19,7 @@ PLACES = {'Athens': (37.98, 23.73), 'Sydney': (-33.87, 151.21), 'Quito': (-.18, 
           'Honolulu': (21.31, -157.86), 'Ushuaia': (-54.8, -68.3)}
 STARS = {'Sirius': (101.2872, -16.7161), 'Vega': (279.2347, 38.7837), 'Polaris': (37.9546, 89.2641),
          'Betelgeuse': (88.7929, 7.4071), 'Acrux': (186.6496, -63.0991), 'Canopus': (95.9880, -52.6957)}
+LOOKING = [90, 180, 270, 0, 78]         # as in config.qml, and the mock-up's
 NAMES = ['mercury', 'venus', 'mars', 'jupiter', 'saturn']
 
 times = [Time(d) for d in DATES]
@@ -27,7 +28,7 @@ out = json.loads(subprocess.run(['node', '--input-type=module', '-e', f'''
 import * as S from {json.dumps(os.path.realpath(SKY))};
 const q = {json.dumps(ask)}, places = {json.dumps(list(PLACES.values()))};
 console.log(JSON.stringify(q.map(ms => ({{ planets: S.planets(ms), lit: S.moonLit(S.moonAge(ms)), age: S.moonAge(ms),
-    views: places.map(([lat, lon]) => S.view(ms, lat, lon, 78)) }}))));
+    views: places.map(([lat, lon]) => {json.dumps(LOOKING)}.map(a => S.view(ms, lat, lon, a))) }}))));
 '''], capture_output=True, text=True, check=True).stdout)
 
 worst = {}
@@ -50,15 +51,16 @@ for t, r, name in zip(times, out, DATES):
     for i, p in enumerate(NAMES):
         b = get_body(p, t)
         note(p, angle(np.array(r['planets'][i][:3]), unit(b.ra.deg, b.dec.deg)), .15, name)
-    for v, (place, (lat, lon)) in zip(r['views'], PLACES.items()):
-        axes = np.array([v['right'], v['up'], v['ahead']])
+    for views, (place, (lat, lon)) in zip(r['views'], PLACES.items()):
         frame = AltAz(obstime=t, location=EarthLocation(lat=lat * u.deg, lon=lon * u.deg))
-        note('view, not square', np.abs(axes @ axes.T - np.eye(3)).max(), 1e-9, name)
         for star, (ra, dec) in STARS.items():
             q = SkyCoord(ra * u.deg, dec * u.deg).transform_to(frame)
-            alt, az = q.alt.rad, q.az.rad - math.radians(78)
-            truth = np.array([math.cos(alt) * math.sin(az), math.sin(alt), math.cos(alt) * math.cos(az)])
-            note('stars', angle(axes @ unit(ra, dec), truth), .03, f'{star}, {place}, {name}')
+            for v, looking in zip(views, LOOKING):
+                axes = np.array([v['right'], v['up'], v['ahead']])
+                note('view, not square', np.abs(axes @ axes.T - np.eye(3)).max(), 1e-9, name)
+                alt, az = q.alt.rad, q.az.rad - math.radians(looking)
+                truth = np.array([math.cos(alt) * math.sin(az), math.sin(alt), math.cos(alt) * math.cos(az)])
+                note('stars', angle(axes @ unit(ra, dec), truth), .03, f'{star}, {place}, {name}, looking {looking}')
 
 bad = False
 for what, (value, limit, where) in worst.items():

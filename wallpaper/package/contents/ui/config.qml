@@ -15,6 +15,7 @@ Kirigami.FormLayout {
     property var wallpaperConfiguration
 
     property string cfg_Place
+    property int cfg_Looking
     property alias cfg_RealTime: realTime.checked
     property int cfg_Hour
     property int cfg_MilkyWay
@@ -23,6 +24,7 @@ Kirigami.FormLayout {
     property alias cfg_Clouds: clouds.checked
     property alias cfg_Constellations: constellations.checked
     property string cfg_PlaceDefault
+    property int cfg_LookingDefault
     property bool cfg_RealTimeDefault
     property int cfg_HourDefault
     property int cfg_MilkyWayDefault
@@ -67,6 +69,45 @@ Kirigami.FormLayout {
             }
         }
         Keys.forwardTo: [finder]
+    }
+
+    RowLayout {
+        Kirigami.FormData.label: i18n("Looking:")
+        Kirigami.FormData.buddyFor: looking
+        spacing: Kirigami.Units.largeSpacing
+        QQC2.ComboBox {
+            id: looking
+            // Compass bearings. Only the bearing is kept, so a custom one that has a name comes
+            // back under its name.
+            readonly property var bearings: [90, 180, 270, 0]
+            readonly property int named: bearings.indexOf(root.cfg_Looking)
+            property bool custom
+            model: [i18n("East"), i18n("South"), i18n("West"), i18n("North"), i18n("Custom")]
+            currentIndex: custom || named < 0 ? 4 : named
+            onActivated: index => {
+                custom = index === 4
+                if (!custom) root.cfg_Looking = bearings[index]
+            }
+        }
+        QQC2.SpinBox {
+            visible: looking.currentIndex === 4
+            from: 0
+            to: 359
+            wrap: true
+            editable: true
+            live: true          // or a number typed just before Apply would be lost
+            value: root.cfg_Looking
+            onValueModified: {
+                looking.custom = true       // also when it passes one that has a name
+                root.cfg_Looking = value
+            }
+            Accessible.name: i18n("Compass bearing in degrees")
+        }
+        QQC2.Label {
+            visible: looking.currentIndex === 4
+            text: i18n("° (0 north, 90 east)")
+            color: Kirigami.Theme.disabledTextColor
+        }
     }
 
     RowLayout {

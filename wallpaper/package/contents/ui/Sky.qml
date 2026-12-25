@@ -10,6 +10,7 @@ Item {
     property double now                 // ms since 1970, UTC
     property real latitude: 37.98
     property real longitude: 23.73
+    property real looking: 90           // which way: 0 north, 90 east
     property real milkyWay: 0.62        // 0 to 1
     property bool planets: true
     property bool cityLights: true
@@ -30,7 +31,7 @@ Item {
     readonly property real fromY: 2160 - down / unit
     readonly property bool panorama: wide > 3840.5
 
-    readonly property var view: Astro.view(now, latitude, longitude, 78)
+    readonly property var view: Astro.view(now, latitude, longitude, looking)
     readonly property var wanderers: planets ? Astro.planets(now) : null
     readonly property real age: Astro.moonAge(now)
 
@@ -93,8 +94,7 @@ Item {
         property point moonAt: Qt.point(sky.fromX + sky.wide - 340, sky.fromY + 330)
         property real moonAge: Math.max(thread, Math.min(360 - thread, sky.age)) * Math.PI / 180
         property real moonLight: 0.6 + 0.4 * Astro.moonLit(sky.age)
-        // As it leans when it rises there; south of the equator it is upside down.
-        property real moonLean: (100 - sky.latitude) * Math.PI / 180
+        property real moonLean: Astro.moonLean(sky.latitude, sky.looking) * Math.PI / 180
 
         property real milky: sky.milkyWay * 1.35
         property real clouds: sky.clouds ? 1 : 0

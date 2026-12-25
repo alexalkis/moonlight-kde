@@ -48,6 +48,14 @@ export function moonAge(ms) {
 
 export function moonLit(age) { return (1 - cos(age * RAD)) / 2; }
 
+// How far the moon's north leans to the left: as when it rises, looking east; as when it
+// sets, looking west; upright to the south and north, or upside down south of the equator;
+// and between these by degrees.
+export function moonLean(lat, azimuth) {
+    const side = sin(azimuth * RAD);
+    return lat < 0 ? (side < 0 ? -180 : 180) - side * (80 + lat) : side * (100 - lat);
+}
+
 // Kepler's elements at J2000 and what they gain in a century (JPL, Standish, 1800-2050):
 // a, e, inclination, mean longitude, longitude of perihelion, of the ascending node.
 const EARTH = [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668,

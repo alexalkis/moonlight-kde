@@ -8,6 +8,12 @@
       <label>Whose sky: a time zone, which places.mjs has the coordinates of</label>
       <default>Europe/Athens</default>
     </entry>
+    <entry name="Looking" type="Int">
+      <label>Which way, as a compass bearing: 0 is north, 90 east. The mock-up looks along 78</label>
+      <default>90</default>
+      <min>0</min>
+      <max>359</max>
+    </entry>
     <entry name="RealTime" type="Bool">
       <label>The sky as it is now, and not always at Hour</label>
       <default>true</default>
