@@ -1,0 +1,96 @@
+#!/bin/bash
+# Builds Moonlight and installs it for you.
+#   ./install.sh               all of it; sudo asks for your password for two files
+#   ./install.sh --home        no root: all but the window frames and the application style
+#   ./install.sh --uninstall   takes it all away again
+# It never switches anything on: at the end it says where to do that. Run it again to update,
+# also after an upgrade of Plasma.
+set -e
+cd "$(dirname "$(readlink -f "$0")")"
+die() { echo "$0: $*" >&2; exit 1; }
+
+case $1 in ''|--home|--uninstall) ;; *) sed -n '2,7s/^# //p' "$0"; [ "$1" = --help ]; exit ;; esac
+[ "$(id -u)" != 0 ] || die "run it as yourself, not as root: most of it goes in your home folder"
+share=${XDG_DATA_HOME:-$HOME/.local/share}
+
+# Where Qt looks for plugins. Plasma's own window frames are there already.
+plugins=
+for lib in /usr/lib/"$(uname -m)"-linux-gnu /usr/lib64 /usr/lib; do
+    [ -d "$lib/qt6/plugins/org.kde.kdecoration3" ] && { plugins=$lib/qt6/plugins; break; }
+done
+frames=org.kde.kdecoration3/moonlight.so
+style=styles/moonlightstyle.so
+
+if [ "$1" = --uninstall ]; then
+    for f in plasma/desktoptheme/moonlight plasma/wallpapers/moonlight.sky wallpapers/MoonlightAthens \
+             color-schemes/Moonlight.colors konsole/Moonlight.colorscheme; do
+        [ -e "$share/$f" ] && rm -r "${share:?}/$f" && echo "removed $share/$f"
+    done
+    root=()
+    for f in "$frames" "$style"; do
+        [ -n "$plugins" ] && [ -e "$plugins/$f" ] && root+=("$plugins/$f")
+    done
+    [ ${#root[@]} = 0 ] || sudo rm -v "${root[@]}"
+    echo "Moonlight is gone. Whatever still has it chosen in System Settings needs another choice."
+    exit
+fi
+
+# What it takes to build. try.sh can do with development packages unpacked under build/.
+need=(python3 python3-numpy python3-pil fonts-ibm-plex)
+if [ "$1" != --home ]; then
+    [ -n "$plugins" ] || die "found no window frames of Plasma 6.3 or later; ./install.sh --home does without"
+    need+=(cmake make g++ qt6-base-dev)
+    [ -d build/kdecoration/usr ] || need+=(libkdecorations3-dev libkf6coreaddons-dev)
+    [ -d build/kf6/usr ] || need+=(libkf6style-dev libkf6windowsystem-dev libkf6colorscheme-dev libkf6config-dev)
+fi
+if command -v dpkg-query > /dev/null; then
+    missing=()
+    for p in "${need[@]}"; do
+        [ "$(dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null)" = installed ] || missing+=("$p")
+    done
+    if [ ${#missing[@]} != 0 ]; then
+        [ "$1" != --home ] || die "first: sudo apt install ${missing[*]}"
+        echo "Missing packages: ${missing[*]}"
+        sudo apt-get install "${missing[@]}"
+    fi
+else
+    echo "Not Debian or Ubuntu, so not checked. It needs what these packages have: ${need[*]}"
+fi
+
+# Everything is built before anything is installed.
+python3 build.py
+if [ "$1" != --home ]; then
+    mkdir -p build
+    stage=$PWD/build/stage log=$PWD/build/install.log
+    rm -rf "$stage"; : > "$log"
+    for part in decoration:kdecoration style:kf6; do
+        dir=${part%:*}
+        echo "building $dir"
+        { cmake -S "$dir" -B "build/$dir" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_PREFIX_PATH="$PWD/build/${part#*:}/usr" &&
+            cmake --build "build/$dir" && DESTDIR=$stage cmake --install "build/$dir"; } >> "$log" 2>&1 ||
+            { tail -30 "$log"; die "could not build $dir; nothing was installed"; }
+    done
+    built() { find "$stage" -path "*/$1"; }
+    [ -f "$(built "$frames")" ] && [ -f "$(built "$style")" ] || die "the build left no plugins; see $log"
+    echo "installing two files in $plugins"
+    sudo install -m 644 "$(built "$frames")" "$plugins/$frames"
+    sudo install -m 644 "$(built "$style")" "$plugins/$style"
+fi
+python3 build.py --install
+
+cat <<END
+
+Moonlight is installed. Nothing is switched on yet. In System Settings, under Colours & Themes:
+  Colours              Moonlight
+  Plasma Style         Moonlight
+END
+[ "$1" = --home ] || cat <<END
+  Window Decorations   Moonlight
+  Application Style    Moonlight
+END
+cat <<END
+The wallpaper: right-click the desktop, Desktop and Wallpaper, Wallpaper type: Moonlight.
+Konsole: Settings, Edit Current Profile, Appearance: Moonlight.
+The font, under Text & Fonts: IBM Plex Sans.
+END
+[ "$1" = --home ] || echo "After an update, log out and in again to get the new window frames and style."

@@ -149,7 +149,7 @@ capture have not been looked at. In the mock-up the file manager's buttons are i
 done from a decoration, so real windows have a title bar above the toolbar.
 
 It is not installed by `build.py`, because KWin only looks for plugins in Qt's own directories.
-`cmake --install` puts it there and needs root and the prefix `/usr`. `try.sh` needs neither.
+`install.sh` puts it there, with sudo. `try.sh` needs no root.
 
 **Step 3, as built.** `plasma_style.py` draws the SVGs: the panel, popups, tooltips, task buttons,
 chosen rows, and the head and foot of a popup. Everything else comes from Plasma's default style in
@@ -215,11 +215,11 @@ to 0.9) and one of resizing 6.2 to 6.5 ms (Breeze 6.4 to 7.2). In Dolphin, resiz
 processor time, and scrolling 3.8 ms a step against 3.4. What KWin itself spends was not
 measured.
 
-Not tried: dragging a window by its toolbar, `cmake --install`, X11, two screens of different scale, a window in the middle of moving between them,
+Not tried: dragging a window by its toolbar, X11, two screens of different scale, a window in the middle of moving between them,
 dock widgets being dragged, toolbars at the side, LibreOffice, a screen reader, and a day's work in it.
 Nothing is animated when the pointer comes and goes.
 
-It is not installed by `build.py`, for the same reason as the window frames: `cmake --install`, root.
+It is not installed by `build.py`, for the same reason as the window frames; `install.sh` does it.
 
 **The paper** arrived in pieces: title bars with step 2, the panel and popups with step 3, the rest
 with step 4. Apps that paint their own backgrounds stay flat: the pages of System Settings and Discover,
@@ -314,6 +314,7 @@ palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
 plasma_style.py       the Plasma style, as SVGs; build.py runs it
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
+install.sh            builds and installs all of it; --home does without root, --uninstall undoes it
 try.sh                the theme on a whole Plasma desktop, in a window, with its own settings
 decoration/           the window frames, in C++; needs libkdecorations3-dev
   generate.py         writes palette.h and paper.png for them
@@ -340,5 +341,11 @@ mockup/
   moon-map.jpg        NASA's map of the moon
 ```
 
-`python3 build.py --install` never switches anything on. That is done in System Settings, or with
+`./install.sh` is the way to install it. Only two files need root, the window frames and the application
+style; all the rest goes in `~/.local/share`. On Debian and Ubuntu it offers to install the packages it
+is missing. It was tried in a sandbox with a stand-in for sudo: installing, updating, uninstalling,
+`--home`, and a fresh copy without the packages. Not tried: the real sudo and apt, and other
+distributions.
+
+Neither it nor `build.py --install` ever switches anything on. That is done in System Settings, or with
 `plasma-apply-colorscheme Moonlight` and `plasma-apply-desktoptheme moonlight`.
