@@ -23,6 +23,9 @@ if [ "$1" = --desktop ]; then            # inside the new KWin
         plasma-apply-wallpaperimage "$XDG_DATA_HOME/wallpapers/MoonlightAthens" && break
         sleep .5
     done
+    # Kubuntu's own panel does not float; the mock-up's does.
+    busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
+        'for (const p of panels()) p.floating = true'
     dolphin "$THEME_DIR" &
     konsole --workdir "$THEME_DIR" &
     wait $shell
@@ -62,6 +65,10 @@ END
 printf '[Desktop Entry]\nDefaultProfile=Moonlight.profile\n' > "$try/config/konsolerc"
 printf '[Icons]\nTheme=breeze-dark\n[General]\nfont=IBM Plex Sans,10\n[WM]\nactiveFont=IBM Plex Sans,10\n' > "$try/config/kdeglobals"
 printf '[org.kde.kdecoration2]\nlibrary=moonlight\nButtonsOnLeft=\nButtonsOnRight=HIAX\n' > "$try/config/kwinrc"
+
+printf '[Theme]\nname=moonlight\n' > "$try/config/plasmarc"
+# The Welcome Center opens unless it has been seen in this version.
+printf '[General]\nLastSeenVersion=%s\n' "$(plasmashell --version 2>/dev/null | cut -d' ' -f2)" > "$try/config/plasma-welcomerc"
 
 export XDG_CONFIG_HOME=$try/config XDG_DATA_HOME=$try/data XDG_CACHE_HOME=$try/cache \
        XDG_STATE_HOME=$try/state XDG_RUNTIME_DIR=$try/run QT_PLUGIN_PATH=$PWD/build/decoration/plugins

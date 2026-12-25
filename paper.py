@@ -3,6 +3,7 @@ are made of. The bumps are lit by the moon, upper right, like every other edge.
 
 A tile is N screen pixels square and wraps. Draw it one to one, never scaled, over the
 surface's own colour. It comes out the same every time."""
+import functools
 import numpy as np
 from PIL import Image
 import palette as p
@@ -12,6 +13,7 @@ SOFT = .5       # every paper surface but menus
 MENU = .25      # small, and full of text
 
 
+@functools.cache
 def sheet():
     """How much lighter or darker each pixel is, in levels of 255, at full strength."""
     freq = np.hypot(np.fft.fftfreq(N)[:, None], np.fft.fftfreq(N)[None, :])
@@ -39,4 +41,4 @@ def tile(levels, path):
     out = np.zeros((N, N, 4), np.uint8)
     out[up, :3] = p.rgb(p.MOON)
     out[..., 3] = np.clip(np.where(up, levels / 165, -levels / 40) * 255, 0, 255).round()
-    Image.fromarray(out).save(path)
+    Image.fromarray(out).save(path, "PNG")

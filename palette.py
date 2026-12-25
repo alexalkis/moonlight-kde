@@ -34,6 +34,14 @@ WICK    = '#3a2412'  # the cross in the lamp
 GLOW    = '#ffb25a'
 SHADE   = '#040510'  # shadows
 
+# The panel and what is on it
+PANEL   = '#181c38'  # shades from this at the top
+PANEL2  = '#12152c'  # to this
+PANEL_EDGE = ((0, MOON), (.18, '#5b679f'), (.6, '#30375f'), (1, '#282d50'))
+HELD    = '#788ad6'  # laid thinly over the panel, behind the app in front
+MARK    = '#93a0d6'  # under an app that is running
+LIFT    = '#7684f2'  # laid thinly over DUSK it makes RAISED: headings in popups
+
 
 def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))

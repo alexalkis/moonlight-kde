@@ -69,11 +69,11 @@ as its Latin.
 | `LAMP` | `#ffbe6b` | the accent (§2) |
 | `ON_LAMP` | `#2b1a0a` | text on amber |
 
-Links, visited links, good, warning and bad are in the same file. The warning orange is redder than
+Links, visited links, good, warning and bad are in the same file, and so are the panel's own shades. The warning orange is redder than
 the lamp on purpose, because the lamp is not a warning.
 
-**Text has to be readable.** `build.py` checks the text colours of the colour scheme and the terminal
-against their backgrounds, and stops if any is under 4.5:1. Ordinary text is far over: `INK` is
+**Text has to be readable.** `build.py` checks the text colours of the colour scheme, the terminal and
+the Plasma style against their backgrounds, and stops if any is under 4.5:1. Ordinary text is far over: `INK` is
 14.7:1 on `NIGHT` and 13.4:1 on `DUSK`. Disabled text is not checked: Plasma derives it.
 
 The paper (§2) comes from `paper.py`, as a tile laid over the surface's colour. It is drawn one tile
@@ -117,8 +117,8 @@ Each one is usable without the next.
 |---|---|---|
 | 1 | Colour scheme, Konsole colours, wallpaper as a picture | **built** |
 | 2 | Window decoration, with the moon-phase buttons | **built** |
-| 3 | Plasma style: panel, menus, popups | next |
-| 4 | Application style in C++ (QStyle): buttons, lists, tabs, scrollbars | |
+| 3 | Plasma style: panel, popups, tooltips | **built** |
+| 4 | Application style in C++ (QStyle): menus, buttons, lists, tabs, scrollbars | next |
 | 5 | Live wallpaper plugin: the real sky, now | |
 
 Bundling them as one Global Theme comes when there is enough to bundle.
@@ -144,10 +144,39 @@ done from a decoration, so real windows have a title bar above the toolbar.
 It is not installed by `build.py`, because KWin only looks for plugins in Qt's own directories.
 `cmake --install` puts it there and needs root and the prefix `/usr`. `try.sh` needs neither.
 
+**Step 3, as built.** `plasma_style.py` draws the SVGs: the panel, popups, tooltips, task buttons,
+chosen rows, and the head and foot of a popup. Everything else comes from Plasma's default style in
+our colours, such as the amber line on the panel over an applet that is open. The style carries its
+own copy of the colour scheme, so it looks the same whatever scheme the applications have.
+
+- **The panel** is 93% opaque while it floats. When a window comes near, Plasma docks it and swaps in
+  a solid one. The app in front has a lamp under its icon. Others that run have a dim mark, dimmer if
+  minimised, and an app with several windows has a second dot beside its mark. An app that wants
+  attention is in the warning orange. With names beside the icons, the lamp is as much longer as the
+  button is wider.
+- **Popups** have a window's edge and shadow, and paper at a menu's strength, because they are small and
+  full of text. Tooltips are the same on `RAISED`, with a small shadow.
+- **A chosen row** is a tint. The name is not lit: its colour is not the style's to set. A row is solid
+  amber only while it is held down.
+- **Right-click menus are not in it.** The menus of the panel, the task buttons, the tray and the
+  desktop are ordinary Qt menus, like those in applications. All of them wait for step 4.
+
+It was tested in a KWin without a screen, at 1.75x: the panel floating and docked, 44 and 54 high, and
+at the left of the screen; the launcher, calendar and tray; tooltips, a notification and the volume
+display; and every state of a task button. At eight scales from 1x to 3x, and at every fraction of
+a pixel a frame can end on, its sides meet its corners. Not looked at: a panel at the top or the right
+of the screen, widgets on the desktop (they have the default background), the lock screen, a task
+button with a progress bar in the real panel, and whether anything is slower.
+
 **The paper** arrives in pieces: title bars with step 2, the panel and popups with step 3, the rest
 with step 4. Apps that paint their own backgrounds stay flat: System Settings and Discover, which are
-QML, and Chrome and GTK apps. Whether a Plasma style can draw the tile unscaled at 1.75x is not known
-yet. Try that first in step 3.
+QML, and Chrome and GTK apps.
+
+A Plasma style can draw the tile unscaled, at any scale, but only with the hint
+`hint-compose-over-border`; the ordinary way of tiling scales it. Measured at 1.75x, the docked panel,
+the calendar and a tooltip had every pixel within one level of 255 of the tile. Where a popup is not a
+whole number of pixels wide, Plasma presses it to fit by less than a pixel: in the launcher 86% of the
+pixels were exact and the rest at most 3 levels off.
 
 **Step 5's settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up:
 whose sky, real time or a fixed hour, how strong the Milky Way is, and whether to show planets, city
@@ -171,6 +200,7 @@ The theme has no settings program of its own.
 ```
 palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
+plasma_style.py       the Plasma style, as SVGs; build.py runs it
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
 try.sh                the theme on a whole Plasma desktop, in a window, with its own settings
 decoration/           the window frames, in C++; needs libkdecorations3-dev
@@ -183,4 +213,4 @@ mockup/
 ```
 
 `python3 build.py --install` never switches anything on. That is done in System Settings, or with
-`plasma-apply-colorscheme Moonlight`.
+`plasma-apply-colorscheme Moonlight` and `plasma-apply-desktoptheme moonlight`.

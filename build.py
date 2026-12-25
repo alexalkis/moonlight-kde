@@ -2,7 +2,7 @@
 """Writes the theme into dist/share, laid out like ~/.local/share.
 `build.py --install` also copies it there. It never switches anything on."""
 import json, os, shutil, subprocess, sys
-import palette as p
+import palette as p, plasma_style
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, 'dist', 'share')
@@ -74,7 +74,9 @@ IntensityEffect=0
             f'activeBackground={csv(p.RAISED)}', f'activeBlend={csv(p.MOON)}',
             f'activeForeground={csv(p.INK)}', f'inactiveBackground={csv(p.DUSK)}',
             f'inactiveBlend={csv(p.LINE)}', f'inactiveForeground={csv(p.INK_DIM)}']) + '\n']
-    write('color-schemes/Moonlight.colors', '\n'.join(parts))
+    text = '\n'.join(parts)
+    write('color-schemes/Moonlight.colors', text)
+    return text
 
 
 def konsole():
@@ -110,7 +112,12 @@ def wallpaper():
 
 
 shutil.rmtree(OUT, ignore_errors=True)
-colour_scheme(); konsole(); wallpaper()
+scheme = colour_scheme()
+konsole(); wallpaper()
+for where, bg in plasma_style.grounds().items():
+    readable(where, p.INK, bg)
+    readable(where + ', dim text', p.INK_DIM, bg)
+plasma_style.write(os.path.join(OUT, 'plasma', 'desktoptheme', 'moonlight'), scheme)
 if '--install' in sys.argv:
     share = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
     shutil.copytree(OUT, share, dirs_exist_ok=True)
