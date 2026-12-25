@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Holds sky.mjs against astropy, which shares nothing with it: the stars, the planets and
+the moon's phase, for several dates and places. Needs node and python3-astropy; no network."""
+import json, math, os, subprocess, sys, warnings
+import numpy as np
+warnings.filterwarnings('ignore')
+from astropy.utils import iers
+iers.conf.auto_download = False
+iers.conf.auto_max_age = None
+import astropy.units as u
+from astropy.coordinates import AltAz, EarthLocation, SkyCoord, get_body
+from astropy.time import Time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKY = os.path.join(HERE, '../package/contents/ui/sky.mjs')
+DATES = ['2026-12-24T19:00', '2027-01-07T19:00', '2027-06-27T22:00', '2028-02-29T03:30', '2030-09-12T12:00',
+         '2035-03-28T23:59', '2040-07-01T00:00', '2049-11-05T17:45', '2001-05-05T05:05']
+PLACES = {'Athens': (37.98, 23.73), 'Sydney': (-33.87, 151.21), 'Quito': (-.18, -78.47), 'Tromso': (69.65, 18.96),
+          'Honolulu': (21.31, -157.86), 'Ushuaia': (-54.8, -68.3)}
+STARS = {'Sirius': (101.2872, -16.7161), 'Vega': (279.2347, 38.7837), 'Polaris': (37.9546, 89.2641),
+         'Betelgeuse': (88.7929, 7.4071), 'Acrux': (186.6496, -63.0991), 'Canopus': (95.9880, -52.6957)}
+NAMES = ['mercury', 'venus', 'mars', 'jupiter', 'saturn']
+
+times = [Time(d) for d in DATES]
+ask = [round(t.unix * 1000) for t in times]
+out = json.loads(subprocess.run(['node', '--input-type=module', '-e', f'''
+import * as S from {json.dumps(os.path.realpath(SKY))};
+const q = {json.dumps(ask)}, places = {json.dumps(list(PLACES.values()))};
+console.log(JSON.stringify(q.map(ms => ({{ planets: S.planets(ms), lit: S.moonLit(S.moonAge(ms)), age: S.moonAge(ms),
+    views: places.map(([lat, lon]) => S.view(ms, lat, lon, 78)) }}))));
+'''], capture_output=True, text=True, check=True).stdout)
+
+worst = {}
+def note(what, value, limit, where):
+    if value > worst.get(what, (-1,))[0]: worst[what] = (value, limit, where)
+
+def unit(ra, dec):
+    ra, dec = math.radians(ra), math.radians(dec)
+    return np.array([math.cos(dec) * math.cos(ra), math.cos(dec) * math.sin(ra), math.sin(dec)])
+
+def angle(a, b): return math.degrees(math.atan2(np.linalg.norm(np.cross(a, b)), a @ b))
+
+for t, r, name in zip(times, out, DATES):
+    sun, moon = get_body('sun', t), get_body('moon', t)
+    s = sun.cartesian.xyz.to(u.km).value; m = moon.cartesian.xyz.to(u.km).value
+    phase = angle(s - m, -m)                               # as seen from the earth's centre
+    note('moon, share lit', abs(r['lit'] - (1 + math.cos(math.radians(phase))) / 2), .01, name)
+    ahead = moon.geocentrictrueecliptic.lon.deg - sun.geocentrictrueecliptic.lon.deg
+    note('moon, ahead of the sun', abs((r['age'] - ahead + 180) % 360 - 180), .5, name)
+    for i, p in enumerate(NAMES):
+        b = get_body(p, t)
+        note(p, angle(np.array(r['planets'][i][:3]), unit(b.ra.deg, b.dec.deg)), .15, name)
+    for v, (place, (lat, lon)) in zip(r['views'], PLACES.items()):
+        axes = np.array([v['right'], v['up'], v['ahead']])
+        frame = AltAz(obstime=t, location=EarthLocation(lat=lat * u.deg, lon=lon * u.deg))
+        note('view, not square', np.abs(axes @ axes.T - np.eye(3)).max(), 1e-9, name)
+        for star, (ra, dec) in STARS.items():
+            q = SkyCoord(ra * u.deg, dec * u.deg).transform_to(frame)
+            alt, az = q.alt.rad, q.az.rad - math.radians(78)
+            truth = np.array([math.cos(alt) * math.sin(az), math.sin(alt), math.cos(alt) * math.cos(az)])
+            note('stars', angle(axes @ unit(ra, dec), truth), .03, f'{star}, {place}, {name}')
+
+bad = False
+for what, (value, limit, where) in worst.items():
+    bad |= value > limit
+    print(f"{'FAIL' if value > limit else 'ok  '} {what:24} at worst {value:.4f} (limit {limit}): {where}")
+print(len(DATES), 'dates,', len(PLACES), 'places,', len(STARS), 'stars')
+sys.exit(int(bad))

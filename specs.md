@@ -70,8 +70,9 @@ as its Latin.
 | `LAMP` | `#ffbe6b` | the accent (§2) |
 | `ON_LAMP` | `#2b1a0a` | text on amber |
 
-Links, visited links, good, warning and bad are in the same file, and so are the shades of the panel
-and of the controls. The warning orange is redder than
+Links, visited links, good, warning and bad are in the same file, and so are the shades of the panel,
+of the controls and of the sky. The brushwork of the hills, the chapel and the city is in
+`wallpaper/paint.py`, as it is in the mock-up's painter. The warning orange is redder than
 the lamp on purpose, because the lamp is not a warning.
 
 **Text has to be readable.** `build.py` checks the text colours of the colour scheme, the terminal and
@@ -91,9 +92,10 @@ black is lighter than usual, because that is what comments and hints are printed
 
 ## 4. The wallpaper
 
-Athens on Christmas Eve 2026 at 21:00, looking east: Hymettus, the city, the lit Acropolis, and a
+The mock-up is Athens on Christmas Eve 2026 at 21:00, looking east: Hymettus, the city, the lit Acropolis, and a
 chapel and cypresses on the near hill. `mockup/wallpaper.py` paints it, and it comes out the same
-every time.
+every time. That picture is still installed, as an ordinary wallpaper. The live one (§6, step 5) is
+the same view with the sky moving.
 
 - **The stars are real**, from the Yale catalogue that Mpalitsa already has
   (`../mpalitsa/src/gfx/stars.inc`). Orion is rising on its side and Sirius is over the Acropolis.
@@ -124,7 +126,7 @@ Each one is usable without the next.
 | 2 | Window decoration, with the moon-phase buttons | **built** |
 | 3 | Plasma style: panel, popups, tooltips | **built** |
 | 4 | Application style in C++ (QStyle): menus, buttons, lists, tabs, scrollbars | **built** |
-| 5 | Live wallpaper plugin: the real sky, now | next |
+| 5 | Live wallpaper plugin: the real sky, now | **built** |
 
 Bundling them as one Global Theme comes when there is enough to bundle.
 
@@ -229,10 +231,69 @@ the calendar and a tooltip had every pixel within one level of 255 of the tile. 
 whole number of pixels wide, Plasma presses it to fit by less than a pixel: in the launcher 86% of the
 pixels were exact and the rest at most 3 levels off.
 
-**Step 5's settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up:
-whose sky, real time or a fixed hour, how strong the Milky Way is, and whether to show planets, city
-lights, clouds and constellations. The astronomy is Mpalitsa's `nightsky`, which has no SDL in it.
-Its view is to the south and this one is to the east, so its projection cannot be used as it is.
+**Step 5, as built.** `wallpaper/` is a Plasma wallpaper called Moonlight, in QML with one fragment
+shader. There is no C++ in it, so `build.py --install` puts all of it in the home folder and nothing
+needs root. The land, the city, the clouds and the moon's face are pictures, painted by `build.py`.
+The sky is worked out: 9,095 stars of the whole sky from the Yale catalogue, five planets, the Milky Way
+and 81 constellation figures.
+
+- **The sky** is the one over the chosen place, looking a little north of due east (78°), wherever that
+  is. On the mock-up's date it is the mock-up's sky, with one difference: the Milky Way is where it
+  really is, and the bright patch the mock-up had over the Acropolis is gone.
+- **The moon** stays at the upper right (§2). Its phase is real, and the dark side has earthshine. At new
+  moon a thin crescent is left, and the glow never falls under 60%, because the theme's light has to
+  come from somewhere. Its tilt depends on the latitude only: in Sydney it is the other way up.
+- **Clouds** are low flat bands, and drift.
+- **It draws once in ten seconds**, in which a star moves one pixel of a 4K screen, and once a minute
+  when it is set to a fixed hour, if there is anything new. Nothing twinkles. Twinkling was measured in
+  the prototype: at 10 frames a second about 1% of a processor core, at 60 about 4%, always.
+- **It stops** while a maximised or full-screen window covers its screen, while the session is locked,
+  and on battery. It is put right the moment it is uncovered or unlocked, on battery too. KWin asks a
+  covered wallpaper for frames all the same, so it finds out by itself, from Plasma's own QML modules.
+  If one of those is missing, that reason to stop is lost and the rest works.
+- **Screens.** A taller screen gets more sky, a wider one more hills, up to 32:9. A narrow one keeps the
+  right side, with the moon and the Acropolis.
+- **The settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up: whose sky,
+  real time or a fixed hour, how strong the Milky Way is, and planets, city lights, clouds and
+  constellations. The places are the 418 of the system's time zone list, so there is no network. Typing
+  finds one.
+- **Without a graphics card** it shows the mock-up's picture, standing still.
+
+The astronomy was ported from Mpalitsa's `nightsky` with precession added; Mpalitsa was not touched.
+`wallpaper/test/check_sky.py` holds it against astropy, which shares nothing with it, for nine dates
+from 2001 to 2049 and six places from Tromsø to Ushuaia. Worst errors: stars 0.01°, Mercury, Venus and
+Mars 0.03°, Jupiter 0.07°, Saturn 0.14° (the moon is 0.5° wide), and the moon's lit share 0.2 points in
+a hundred.
+
+It was tested in a KWin without a screen, with plasmashell, at 3840x2160 and 1.75x: the settings page, with
+the mouse and the keyboard; every setting changed while it ran; covered, full screen, minimised, "show
+desktop", locked and unlocked; the clock put forward and back; plasmashell stopped and started again
+with the clock moved, as after sleep; and midnight. Two screens at 1.75x and 1x stop separately. The
+picture alone was looked at in 1920x1080, 16:10, 3:2, 5:4, 21:9, 32:9 and portrait, and over Sydney.
+Desktop icon labels, the panel and windows in front of it read well.
+
+What it costs, against Plasma's own picture wallpaper and a plain colour, side by side at 3840x2160 for
+four minutes with nobody at the desktop:
+
+| | Moonlight | Picture | Plain colour |
+|---|---|---|---|
+| plasmashell, in a quiet minute | 80 to 90 ms | 80 to 90 ms | 80 ms |
+| KWin, in a quiet minute | 0 to 20 ms | 0 ms | 0 ms |
+| memory of its own | 285 MB | 238 MB | 231 MB |
+| graphics memory, no icons on the desktop | 218 to 284 MB | 151 MB | 119 MB |
+| graphics memory, 140 icons on the desktop | 300 MB | 299 MB | |
+
+In the third minute plasmashell did about two seconds of work of its own, under all three alike. The
+graphics memory is a 64 MB sheet Qt keeps for small pictures: the wallpaper's need it, and so does the
+first icon on the desktop. One drawing took the graphics card about 0.4 ms in the prototype; the
+finished one was not timed.
+
+Not tried: a real sleep, a real lock (the signal was sent by hand, and the wallpaper was seen on the lock
+screen in its test mode), a real battery (a stand-in was used), other graphics cards than an NVIDIA
+RTX 3080, X11, and turning a screen while it runs.
+
+Known limits: windows that cover the desktop between them without being maximised do not stop it. In
+the overview a covered desktop shows the sky from when it was covered.
 
 The theme has no settings program of its own.
 
@@ -264,6 +325,14 @@ style/                the application style, in C++; needs libkf6style-dev, libk
   grounds.py          what text ends up on, for build.py to check
   test/gallery.cpp    every control in every state, and how long a frame takes (-DGALLERY=ON)
 shared/shadow.h       the shadow of windows and menus
+wallpaper/            the live wallpaper
+  package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),
+                      sky.mjs (the astronomy), config.qml (the settings page)
+  sky.frag            the shader; `build.py --shader` compiles it, and needs qt6-shader-baker
+  paint.py            paints the land, the city, the clouds and the moon; build.py runs it
+  make_data.py        made data/stars.png and data/figures.png from the Yale catalogue, once
+  data/               those two and the compiled shader, committed
+  test/check_sky.py   the astronomy against astropy; needs node and python3-astropy
 mockup/
   desktop-at-*.png    the spec, as pictures
   build_mockup.py     draws them, as two web pages

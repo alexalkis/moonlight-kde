@@ -16,7 +16,7 @@ with open(os.path.join(out, 'palette.h'), 'w') as f:
             f.write(f'inline constexpr QRgb {name} = {argb(c)};\n')
         elif isinstance(c, float):
             f.write(f'inline constexpr qreal {name} = {c};\n')
-        else:
+        elif isinstance(c, tuple) and all(isinstance(at, (int, float)) for at, *_ in c):   # else the wallpaper's
             stops = ', '.join(f'{{{at}, {argb(colour)}}}' for at, colour in c)
             f.write(f'inline constexpr Stop {name}[] = {{{stops}}};\n')
     f.write('}\n')

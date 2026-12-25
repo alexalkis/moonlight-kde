@@ -1,0 +1,109 @@
+// Where everything in the sky is, for a moment and a place. Nothing here knows about QML,
+// so test/check_sky.py can run it in node and hold it against astropy.
+// Moments are milliseconds since 1970, UTC; angles are degrees unless they say otherwise.
+
+const RAD = Math.PI / 180;
+const { sin, cos, sqrt, atan2 } = Math;
+
+const daysSince2000 = ms => ms / 86400000 - 10957.5;
+const wrap = d => ((d % 360) + 360) % 360;
+
+function turnZ(v, a) { const c = cos(a), s = sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; }
+function turnY(v, a) { const c = cos(a), s = sin(a); return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; }
+
+// A direction by the equator of the day, as one by the equator of 2000, which is what the
+// catalogue uses. They part by a degree in 72 years. (IAU 1976, Meeus chapter 21.)
+function toJ2000(v, ms) {
+    const t = daysSince2000(ms) / 36525, sec = RAD / 3600;
+    const zeta = (2306.2181 * t + 0.30188 * t * t) * sec;
+    const z = (2306.2181 * t + 1.09468 * t * t) * sec;
+    const theta = (2004.3109 * t - 0.42665 * t * t) * sec;
+    return turnZ(turnY(turnZ(v, -z), -theta), -zeta);
+}
+
+// The right ascension on the meridian of a place.
+export function sidereal(ms, lon) {
+    const d = daysSince2000(ms), t = d / 36525;
+    return wrap(280.46061837 + 360.98564736629 * d + 0.000387933 * t * t + lon);
+}
+
+// Three directions as seen from a place, in the catalogue's coordinates: to the right of
+// somebody looking at that azimuth, straight up, and ahead of them on the horizon.
+export function view(ms, lat, lon, azimuth) {
+    const f = lat * RAD, a = azimuth * RAD, lst = sidereal(ms, lon) * RAD;
+    const place = (north, east, up) =>
+        toJ2000(turnZ([cos(f) * up - sin(f) * north, east, cos(f) * north + sin(f) * up], lst), ms);
+    return { right: place(-sin(a), cos(a), 0), up: place(0, 0, 1), ahead: place(cos(a), sin(a), 0) };
+}
+
+// How far the moon is ahead of the sun: 0 new, 180 full, under 180 while it grows.
+// (Meeus chapter 48.)
+export function moonAge(ms) {
+    const t = daysSince2000(ms) / 36525;
+    const mean = 297.8501921 + 445267.1114034 * t, d = mean * RAD;
+    const sun = (357.5291092 + 35999.0502909 * t) * RAD, m = (134.9633964 + 477198.8675055 * t) * RAD;
+    return wrap(mean + 6.289 * sin(m) - 2.100 * sin(sun) + 1.274 * sin(2 * d - m) + 0.658 * sin(2 * d) +
+                0.214 * sin(2 * m) + 0.110 * sin(d));
+}
+
+export function moonLit(age) { return (1 - cos(age * RAD)) / 2; }
+
+// Kepler's elements at J2000 and what they gain in a century (JPL, Standish, 1800-2050):
+// a, e, inclination, mean longitude, longitude of perihelion, of the ascending node.
+const EARTH = [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668,
+               100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0];
+const PLANETS = [
+    [0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749,
+     252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
+    [0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890,
+     181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
+    [1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131,
+     -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343],
+    [5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714,
+     34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
+    [9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609,
+     49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794]];
+const OBLIQUITY = 23.43928 * RAD;
+
+function fromSun(el, t) {
+    const [a, e, inc, l, w, om] = [0, 2, 4, 6, 8, 10].map(i => el[i] + el[i + 1] * t);
+    const mean = (wrap(l - w + 180) - 180) * RAD;
+    let x = mean + e * sin(mean);
+    for (let i = 0; i < 6; ++i) x -= (x - e * sin(x) - mean) / (1 - e * cos(x));
+    const p = a * (cos(x) - e), q = a * sqrt(1 - e * e) * sin(x);
+    const cw = cos((w - om) * RAD), sw = sin((w - om) * RAD), co = cos(om * RAD), so = sin(om * RAD);
+    const ci = cos(inc * RAD), si = sin(inc * RAD);
+    return [(cw * co - sw * so * ci) * p + (-sw * co - cw * so * ci) * q,
+            (cw * so + sw * co * ci) * p + (-sw * so + cw * co * ci) * q, sw * si * p + cw * si * q];
+}
+
+const size = v => sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+
+// Mercury to Saturn: [x, y, z, magnitude], in the catalogue's coordinates.
+export function planets(ms) {
+    const t = daysSince2000(ms) / 36525, earth = fromSun(EARTH, t), R = size(earth);
+    return PLANETS.map((el, i) => {
+        let sun, v, far = 0;
+        for (let pass = 0; pass < 2; ++pass) {      // where it was when the light left it
+            sun = fromSun(el, t - far * 0.0057755183 / 36525);
+            v = [sun[0] - earth[0], sun[1] - earth[1], sun[2] - earth[2]];
+            far = size(v);
+        }
+        const r = size(sun), ce = cos(OBLIQUITY), se = sin(OBLIQUITY);
+        const at = [v[0] / far, (v[1] * ce - v[2] * se) / far, (v[1] * se + v[2] * ce) / far];
+        const p = Math.acos(Math.max(-1, Math.min(1, (r * r + far * far - R * R) / (2 * r * far)))) / RAD;
+        const tilt = Math.abs(at[0] * 0.08542 + at[1] * 0.07323 + at[2] * 0.99364);     // of Saturn's rings
+        const magnitude = 5 * Math.log10(r * far) + [      // Meeus chapter 41
+            -0.42 + 0.0380 * p - 0.000273 * p * p + 0.000002 * p * p * p,
+            -4.40 + 0.0009 * p + 0.000239 * p * p - 0.00000065 * p * p * p,
+            -1.52 + 0.016 * p, -9.40 + 0.005 * p, -8.88 + 0.044 * p - 2.60 * tilt + 1.25 * tilt * tilt][i];
+        return [at[0], at[1], at[2], magnitude];
+    });
+}
+
+// The moment to show. `offset` is how far the place's clock is ahead of UTC, in ms.
+export function moment(now, realTime, hour, offset) {
+    if (realTime) return now;
+    const there = new Date(now + offset);
+    return Date.UTC(there.getUTCFullYear(), there.getUTCMonth(), there.getUTCDate(), hour) - offset;
+}

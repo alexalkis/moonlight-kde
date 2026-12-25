@@ -19,13 +19,15 @@ if [ "$1" = --desktop ]; then            # inside the new KWin
     dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY XAUTHORITY QT_QPA_PLATFORM
     plasmashell --no-respawn &
     shell=$!
-    for _ in $(seq 40); do               # it can't take a wallpaper until it is up
-        plasma-apply-wallpaperimage "$XDG_DATA_HOME/wallpapers/MoonlightAthens" && break
+    # It can't take a wallpaper until it is up. And Kubuntu's own panel does not float; the
+    # mock-up's does.
+    for _ in $(seq 40); do
+        busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s '
+            for (const d of desktops()) d.wallpaperPlugin = "moonlight.sky"
+            for (const p of panels()) p.floating = true
+            print(panels().length && desktops().map(d => d.wallpaperPlugin))' | grep moonlight.sky && break
         sleep .5
     done
-    # Kubuntu's own panel does not float; the mock-up's does.
-    busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s \
-        'for (const p of panels()) p.floating = true'
     dolphin "$THEME_DIR" &
     konsole --workdir "$THEME_DIR" &
     wait $shell

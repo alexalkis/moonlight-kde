@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Writes the theme into dist/share, laid out like ~/.local/share.
-`build.py --install` also copies it there. It never switches anything on."""
+`build.py --install` also copies it there. It never switches anything on.
+`build.py --shader` compiles wallpaper/sky.frag, after a change to it: that takes Qt's qsb,
+from the package qt6-shader-baker, and what comes out is committed."""
 import json, os, shutil, subprocess, sys
 import palette as p, plasma_style
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'style'))
@@ -113,9 +115,59 @@ def wallpaper():
     shutil.copy(png, os.path.join(images, '3840x2160.png'))
 
 
+def live_wallpaper():
+    """The plugin: its QML as it is, and what is made here for it."""
+    source = os.path.join(ROOT, 'wallpaper')
+    base = 'plasma/wallpapers/moonlight.sky'
+    shutil.copytree(os.path.join(source, 'package'), os.path.join(OUT, base))
+    shutil.copy(os.path.join(source, 'data', 'sky.frag.qsb'), os.path.join(OUT, base, 'contents', 'ui'))
+    colours = dict(p.SKY_LIGHT, sky=[c for _, c in p.SKY], planets=p.PLANETS)
+    write(f'{base}/contents/ui/colours.mjs', '// Made by build.py from palette.py\n' + ''.join(
+        f'export const {k} = {json.dumps(c)};\n' for k, c in colours.items()))
+
+    # A city for every time zone, with its coordinates: enough for a sky, and no network.
+    zones = '/usr/share/zoneinfo/'
+    lines = lambda f: [l.rstrip('\n').split('\t') for l in open(zones + f, encoding='utf-8') if l[0] != '#']
+    country = {l[0]: l[1] for l in lines('iso3166.tab')}
+    def degrees(s):        # +DDMM[SS] or +DDDMM[SS]
+        whole = 2 if len(s) in (5, 7) else 3
+        v = int(s[1:1 + whole]) + int(s[1 + whole:3 + whole]) / 60 + int(s[3 + whole:] or 0) / 3600
+        return round(-v if s[0] == '-' else v, 3)
+    places = []
+    for l in lines('zone.tab'):
+        cut = max(l[1].rfind('+'), l[1].rfind('-'))
+        name = l[2].split('/')[-1].replace('_', ' ')
+        places.append(dict(name=name if name == country[l[0]] else f'{name}, {country[l[0]]}', zone=l[2],
+                           lat=degrees(l[1][:cut]), lon=degrees(l[1][cut:])))
+    places.sort(key=lambda q: q['name'])
+    write(f'{base}/contents/ui/places.mjs', '// Made by build.py from the time zone database (tzdata), which is in the public domain\n'
+          'export const all = [\n' + ',\n'.join('  ' + json.dumps(q, ensure_ascii=False) for q in places) + ' ];\n'
+          'export function index(zone) { const i = all.findIndex(p => p.zone === zone); return i < 0 ? index("Europe/Athens") : i; }\n'
+          'export function find(zone) { return all[index(zone)]; }\n')
+
+    # Painted, not committed, like the picture above.
+    images, painter = os.path.join(ROOT, 'build', 'wallpaper', 'images'), os.path.join(source, 'paint.py')
+    made = os.path.join(images, 'clouds.png')          # the last one it writes
+    if not os.path.exists(made) or os.path.getmtime(made) < max(os.path.getmtime(f) for f in (painter, os.path.join(ROOT, 'palette.py'))):
+        subprocess.run([sys.executable, painter, images], check=True)
+    out = os.path.join(OUT, base, 'contents', 'images')
+    shutil.copytree(images, out)
+    for f in ('stars.png', 'figures.png'):
+        shutil.copy(os.path.join(source, 'data', f), out)
+    shutil.copy(os.path.join(ROOT, 'mockup', 'wallpaper.jpg'), os.path.join(out, 'still.jpg'))
+
+
+if '--shader' in sys.argv:
+    qsb = next((q for q in (shutil.which('qsb'), '/usr/lib/qt6/bin/qsb', os.path.join(ROOT, 'build/qsb/usr/lib/qt6/bin/qsb'))
+                if q and os.path.exists(q)), None)
+    if not qsb:
+        sys.exit('no qsb: it is in the package qt6-shader-baker')
+    subprocess.run([qsb, '--glsl', '300 es,130,150', '-o', os.path.join(ROOT, 'wallpaper/data/sky.frag.qsb'),
+                    os.path.join(ROOT, 'wallpaper/sky.frag')], check=True)
+
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()
-konsole(); wallpaper()
+konsole(); wallpaper(); live_wallpaper()
 for where, bg in plasma_style.grounds().items():
     readable(where, p.INK, bg)
     readable(where + ', dim text', p.INK_DIM, bg)

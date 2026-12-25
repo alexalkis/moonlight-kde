@@ -1,0 +1,60 @@
+import QtQuick
+import org.kde.plasma.plasmoid
+import "sky.mjs" as Astro
+import "places.mjs" as Places
+
+WallpaperItem {
+    id: root
+
+    readonly property var place: Places.find(configuration.Place)
+    readonly property bool resting: covered.on || locked.on || battery.on
+    property double now: Date.now()
+
+    // Each of these leans on a part of Plasma that may be missing or change: if it cannot
+    // be loaded, that reason to rest is never given, and the sky goes on.
+    component Reason: Loader {
+        readonly property bool on: item !== null && item.on
+    }
+    Reason { id: covered; source: "Covered.qml"; onLoaded: item.screen = Qt.binding(() => Qt.rect(root.Screen.virtualX, root.Screen.virtualY, root.Screen.width, root.Screen.height)) }
+    Reason { id: locked; source: "Locked.qml" }
+    Reason { id: battery; source: "OnBattery.qml" }
+    Loader { id: clock; active: !root.configuration.RealTime; source: "PlaceClock.qml"
+        onLoaded: item.zone = Qt.binding(() => root.configuration.Place) }
+
+    function tick() {
+        now = Astro.moment(Date.now(), configuration.RealTime, configuration.Hour,
+                           clock.item ? clock.item.offset() : -new Date().getTimezoneOffset() * 60000)
+    }
+
+    // In ten seconds the stars move one pixel of a 4K screen, so nobody sees them do it.
+    // The time is read afresh each time: sleep, midnight and a changed clock need no more.
+    Timer {
+        interval: root.configuration.RealTime ? 10000 : 60000
+        running: !root.resting
+        repeat: true
+        onTriggered: root.tick()
+    }
+    // Uncovered, unlocked or plugged in: put it right before anybody has looked. The first
+    // two also on battery, where it otherwise stands still.
+    Connections { target: covered; function onOnChanged() { if (!covered.on) root.tick() } }
+    Connections { target: locked; function onOnChanged() { if (!locked.on) root.tick() } }
+    Connections { target: battery; function onOnChanged() { if (!root.resting) root.tick() } }
+    Connections {
+        target: root.configuration
+        function onValueChanged() { root.tick() }
+    }
+    Connections { target: clock; function onLoaded() { root.tick() } }
+    Component.onCompleted: tick()
+
+    Sky {
+        anchors.fill: parent
+        now: root.now
+        latitude: root.place.lat
+        longitude: root.place.lon
+        milkyWay: root.configuration.MilkyWay / 100
+        planets: root.configuration.Planets
+        cityLights: root.configuration.CityLights
+        clouds: root.configuration.Clouds
+        constellations: root.configuration.Constellations
+    }
+}

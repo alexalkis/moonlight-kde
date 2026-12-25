@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [ { "Name": "Alex Argiropoulos" } ],
+        "Description": "The real sky, now, over Athens or anywhere else",
+        "Icon": "weather-clear-night",
+        "Id": "moonlight.sky",
+        "Name": "Moonlight",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
