@@ -3,6 +3,8 @@
 `build.py --install` also copies it there. It never switches anything on."""
 import json, os, shutil, subprocess, sys
 import palette as p, plasma_style
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'style'))
+import grounds as style_grounds
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, 'dist', 'share')
@@ -117,6 +119,8 @@ konsole(); wallpaper()
 for where, bg in plasma_style.grounds().items():
     readable(where, p.INK, bg)
     readable(where + ', dim text', p.INK_DIM, bg)
+for text in style_grounds.texts():
+    readable(*text)
 plasma_style.write(os.path.join(OUT, 'plasma', 'desktoptheme', 'moonlight'), scheme)
 if '--install' in sys.argv:
     share = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')

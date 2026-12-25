@@ -42,6 +42,28 @@ HELD    = '#788ad6'  # laid thinly over the panel, behind the app in front
 MARK    = '#93a0d6'  # under an app that is running
 LIFT    = '#7684f2'  # laid thinly over DUSK it makes RAISED: headings in popups
 
+# Applications: what you press, fill in and choose
+WELL    = '#12162c'  # fields, and the grooves of sliders and progress bars
+SEAM    = '#2a3056'  # where one area of a window meets the next
+BUTTON1 = '#2d3459'  # a button shades from this at the top
+BUTTON2 = '#262c4e'  # to this
+BUTTON_EDGE = ((0, '#7f8cc8'), (.45, '#3c4474'), (1, LINE))
+CHECKED = '#343c68'  # a button that stays down
+LAMP1   = '#ffcb82'  # the default button, and boxes that are ticked
+LAMP2   = '#f7ae57'
+LAMP_EDGE = ((0, '#fff0cf'), (1, '#e79a45'))
+ROW1    = '#ffc67a'  # the row of a menu under the pointer, from left to right
+ROW2    = '#f7b060'
+LIT     = '#ffd9a3'  # the name of what is selected
+EMBER   = '#b87a45'  # where the light in a slider starts
+KNOB1   = '#ffffff'
+KNOB2   = '#c3cdf5'
+OFF     = '#7f89b3'  # text and marks of what cannot be used
+THUMB   = '#48528a'  # scrollbars
+CAPACITY = '#7f90dc'  # how full a disk is: a fact, not something alive
+TINT    = .15        # how much of the lamp there is behind something selected
+TINT_TEXT = .30      # and behind selected text, which has no lit name to help it
+
 
 def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))

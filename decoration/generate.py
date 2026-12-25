@@ -8,9 +8,16 @@ out = sys.argv[1]
 argb = lambda c: '0xff' + c[1:]
 with open(os.path.join(out, 'palette.h'), 'w') as f:
     f.write('// Made from palette.py by generate.py\n#pragma once\n#include <QRgb>\n\nnamespace Palette\n{\n')
+    f.write('struct Stop { qreal at; QRgb colour; };\n')
     for name, c in vars(p).items():
-        if name.isupper() and isinstance(c, str):
+        if not name.isupper():
+            continue
+        if isinstance(c, str):
             f.write(f'inline constexpr QRgb {name} = {argb(c)};\n')
-    f.write('struct Stop { qreal at; QRgb colour; };\ninline constexpr Stop EDGE[] = {')
-    f.write(', '.join(f'{{{at}, {argb(c)}}}' for at, c in p.EDGE) + '};\n}\n')
+        elif isinstance(c, float):
+            f.write(f'inline constexpr qreal {name} = {c};\n')
+        else:
+            stops = ', '.join(f'{{{at}, {argb(colour)}}}' for at, colour in c)
+            f.write(f'inline constexpr Stop {name}[] = {{{stops}}};\n')
+    f.write('}\n')
 paper.tile(paper.SOFT * paper.sheet(), os.path.join(out, 'paper.png'))

@@ -37,7 +37,8 @@ on it. While a window is maximised its half moon is full. They are told apart by
 colour.
 
 **A selection is a tint and a lit name,** not a slab of solid amber. A menu is the exception: one
-short row, under the pointer, can be solid.
+short row, under the pointer, can be solid. Selected files in Dolphin are the other one: they have the
+tint, and the current one its edge, but the name is not lit (§6, step 4).
 
 **Surfaces are soft paper.** Title bars, toolbars, sidebars, dialogs, menus and the panel are dark
 paper, and the moon lights its bumps from the upper right. Whatever you read or press is smooth: file
@@ -69,12 +70,16 @@ as its Latin.
 | `LAMP` | `#ffbe6b` | the accent (§2) |
 | `ON_LAMP` | `#2b1a0a` | text on amber |
 
-Links, visited links, good, warning and bad are in the same file, and so are the panel's own shades. The warning orange is redder than
+Links, visited links, good, warning and bad are in the same file, and so are the shades of the panel
+and of the controls. The warning orange is redder than
 the lamp on purpose, because the lamp is not a warning.
 
 **Text has to be readable.** `build.py` checks the text colours of the colour scheme, the terminal and
-the Plasma style against their backgrounds, and stops if any is under 4.5:1. Ordinary text is far over: `INK` is
-14.7:1 on `NIGHT` and 13.4:1 on `DUSK`. Disabled text is not checked: Plasma derives it.
+the Plasma style against their backgrounds, and stops if any is under 4.5:1. For the application style
+it checks 51 pairs, listed in `style/grounds.py`, with the paper at its lightest and the pointer on it;
+the tightest is dim text on a chosen tab, 4.9:1. Ordinary text is far over: `INK` is
+14.7:1 on `NIGHT` and 13.4:1 on `DUSK`. Disabled text has to be 3:1 in
+applications, and is not checked in Plasma, which derives it.
 
 The paper (§2) comes from `paper.py`, as a tile laid over the surface's colour. It is drawn one tile
 pixel to one screen pixel, whatever the desktop's scale: scaled, it blurs. At its lightest point on
@@ -118,15 +123,15 @@ Each one is usable without the next.
 | 1 | Colour scheme, Konsole colours, wallpaper as a picture | **built** |
 | 2 | Window decoration, with the moon-phase buttons | **built** |
 | 3 | Plasma style: panel, popups, tooltips | **built** |
-| 4 | Application style in C++ (QStyle): menus, buttons, lists, tabs, scrollbars | next |
-| 5 | Live wallpaper plugin: the real sky, now | |
+| 4 | Application style in C++ (QStyle): menus, buttons, lists, tabs, scrollbars | **built** |
+| 5 | Live wallpaper plugin: the real sky, now | next |
 
 Bundling them as one Global Theme comes when there is enough to bundle.
 
 **Step 1, as built.** The colours were tried on a window of ordinary controls, drawn off-screen in
 stock Breeze, and then, with the Konsole colours and the wallpaper, on a whole Plasma desktop in a
 window (`try.sh`). With stock Breeze a selected row is a slab of solid amber, against §2; a colour
-scheme cannot change that, so it waits for step 4.
+scheme cannot change that, so it waited for step 4.
 
 **Step 2, as built.** `decoration/` is a KDecoration3 plugin in C++. Its colours and its paper are
 generated from `palette.py` and `paper.py` when it is built. The edge is one logical pixel, rounded to
@@ -159,7 +164,7 @@ own copy of the colour scheme, so it looks the same whatever scheme the applicat
 - **A chosen row** is a tint. The name is not lit: its colour is not the style's to set. A row is solid
   amber only while it is held down.
 - **Right-click menus are not in it.** The menus of the panel, the task buttons, the tray and the
-  desktop are ordinary Qt menus, like those in applications. All of them wait for step 4.
+  desktop are ordinary Qt menus, like those in applications. All of them came with step 4.
 
 It was tested in a KWin without a screen, at 1.75x: the panel floating and docked, 44 and 54 high, and
 at the left of the screen; the launcher, calendar and tray; tooltips, a notification and the volume
@@ -168,9 +173,55 @@ a pixel a frame can end on, its sides meet its corners. Not looked at: a panel a
 of the screen, widgets on the desktop (they have the default background), the lock screen, a task
 button with a progress bar in the real panel, and whether anything is slower.
 
-**The paper** arrives in pieces: title bars with step 2, the panel and popups with step 3, the rest
-with step 4. Apps that paint their own backgrounds stay flat: System Settings and Discover, which are
-QML, and Chrome and GTK apps.
+**Step 4, as built.** `style/` is a Qt 6 widget style in C++, called Moonlight. It is our own, on
+KDE's `KStyle`, and not a layer over Breeze: Breeze paints some things where a layer cannot reach, such
+as the flat strip over a settings page, and its own drawing hardly ever asks the layer. The price is
+that every control is ours to look after.
+
+- **Menus** are the popups of step 3, with the row under the pointer in solid amber. That covers the
+  right-click menus of the panel, tasks, tray and desktop, and the lists that drop from a button.
+- **Surfaces.** Title bar, menu bar, toolbar, sidebar, page and status bar are one sheet of paper: the
+  title bar's tile now starts at the corner of the window's contents, where the style's does. The
+  toolbar goes on from the foot of the title bar without a seam, and a window can be dragged by it.
+- **Controls** have a look for the pointer, for being held down, for keyboard focus (an amber ring) and
+  for being disabled. The chosen tab is what the mock-up does not show; it has the panel's lamp under it.
+- **Selections** are the tint and the lit name, in lists, trees and sidebars.
+- **Enter does what it did in Breeze.** Only the buttons at a dialog's foot can be the default one.
+- **Other colour schemes.** Where the palette is not Moonlight's, controls are drawn from that palette
+  and have no paper. System Settings needs it for its previews.
+
+What the mock-up shows and a style cannot do:
+
+- **The amber label on a selected file.** Dolphin paints its files itself. It takes one accent colour
+  from us, for the tint and the edge, and draws the name in the ordinary text colour. The mock-up is
+  wrong there, and this is right.
+- **The glow round the default button and the switch.** A widget cannot paint outside itself.
+- **QML pages.** System Settings gets our buttons, fields and foot, but its lists have the colour
+  scheme's solid amber row, and its pages are flat. QML programs that are not built on widgets do not
+  use a widget style at all.
+- **The text area in Kate** has Kate's own colour theme, chosen in Kate.
+
+It was tested off-screen, with a page of every control in every state (`style/test/gallery.cpp`) at 1x
+and 1.75x, right to left, and in 16 point with long Greek names. Then in a KWin without a screen at
+1.75x: Dolphin with icons and details, its settings, Kate, Kate right to left, a file dialog, System
+Settings, submenus, and the menus of the desktop, panel, launcher, a task and the tray. In
+Dolphin, Kate and a dialog the paper was found to start at the same pixel in the title bar as in the
+rest of the window.
+
+Speed, against Breeze, at 1.75x. On the test page a frame of scrolling took 0.7 to 0.8 ms (Breeze 0.8
+to 0.9) and one of resizing 6.2 to 6.5 ms (Breeze 6.4 to 7.2). In Dolphin, resizing cost the same
+processor time, and scrolling 3.8 ms a step against 3.4. What KWin itself spends was not
+measured.
+
+Not tried: dragging a window by its toolbar, `cmake --install`, X11, two screens of different scale, a window in the middle of moving between them,
+dock widgets being dragged, toolbars at the side, LibreOffice, a screen reader, and a day's work in it.
+Nothing is animated when the pointer comes and goes.
+
+It is not installed by `build.py`, for the same reason as the window frames: `cmake --install`, root.
+
+**The paper** arrived in pieces: title bars with step 2, the panel and popups with step 3, the rest
+with step 4. Apps that paint their own backgrounds stay flat: the pages of System Settings and Discover,
+which are QML, and Chrome and GTK apps.
 
 A Plasma style can draw the tile unscaled, at any scale, but only with the hint
 `hint-compose-over-border`; the ordinary way of tiling scales it. Measured at 1.75x, the docked panel,
@@ -205,6 +256,14 @@ build.py              writes the theme into dist/share; --install copies it to ~
 try.sh                the theme on a whole Plasma desktop, in a window, with its own settings
 decoration/           the window frames, in C++; needs libkdecorations3-dev
   generate.py         writes palette.h and paper.png for them
+style/                the application style, in C++; needs libkf6style-dev, libkf6windowsystem-dev,
+                      libkf6colorscheme-dev and libkf6config-dev
+  look.cpp            its colours, and the shapes everything is drawn with
+  draw.cpp            every control
+  style.cpp           sizes, places and behaviour
+  grounds.py          what text ends up on, for build.py to check
+  test/gallery.cpp    every control in every state, and how long a frame takes (-DGALLERY=ON)
+shared/shadow.h       the shadow of windows and menus
 mockup/
   desktop-at-*.png    the spec, as pictures
   build_mockup.py     draws them, as two web pages

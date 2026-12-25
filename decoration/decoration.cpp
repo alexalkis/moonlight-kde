@@ -1,5 +1,6 @@
 #include "decoration.h"
 #include "button.h"
+#include "../shared/shadow.h"
 #include "palette.h"
 
 #include <KDecoration3/DecoratedWindow>
@@ -10,7 +11,6 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <cmath>
-#include <vector>
 
 K_PLUGIN_FACTORY_WITH_JSON(MoonlightFactory, "moonlight.json", registerPlugin<Moonlight::Decoration>();)
 
@@ -23,57 +23,7 @@ static constexpr qreal Radius = 12;
 static constexpr qreal ButtonInset = 10; // from the frame to the nearest button's box
 static constexpr qreal TextInset = 16;
 
-// ---- Shadow: down and to the left, away from the moon -------------------------------
-
-struct Cast {
-    QPointF offset;
-    qreal sigma;
-    qreal alpha;
-};
-static constexpr Cast Casts[] = {{{-3, 5}, 6, .42}, {{-18, 32}, 36, .58}};
-static const QMarginsF Padding(108, 60, 72, 122); // three sigma, give or take the offset
-static constexpr int Box = 340;                   // the window that casts it; its middle is stretched
-
-static std::vector<float> castBy(const Cast &cast, QSize size, const QRectF &box)
-{
-    QImage mask(size, QImage::Format_Grayscale8);
-    mask.fill(0);
-    {
-        QPainter p(&mask);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.setPen(Qt::NoPen);
-        p.setBrush(Qt::white);
-        p.drawRoundedRect(box.translated(cast.offset), Radius, Radius);
-    }
-    const int w = size.width(), h = size.height(), reach = std::ceil(3 * cast.sigma);
-    std::vector<float> kernel(2 * reach + 1), a(w * h), b(w * h);
-    float sum = 0;
-    for (int i = -reach; i <= reach; ++i) {
-        sum += kernel[i + reach] = std::exp(-i * i / (2 * cast.sigma * cast.sigma));
-    }
-    for (float &k : kernel) {
-        k /= sum;
-    }
-    for (int y = 0; y < h; ++y) {
-        const uchar *line = mask.constScanLine(y);
-        for (int x = 0; x < w; ++x) {
-            float v = 0;
-            for (int i = std::max(-reach, -x); i <= std::min(reach, w - 1 - x); ++i) {
-                v += kernel[i + reach] * line[x + i];
-            }
-            a[y * w + x] = v / 255;
-        }
-    }
-    for (int y = 0; y < h; ++y) {
-        for (int i = std::max(-reach, -y); i <= std::min(reach, h - 1 - y); ++i) {
-            const float k = kernel[i + reach];
-            for (int x = 0; x < w; ++x) {
-                b[y * w + x] += k * a[(y + i) * w + x];
-            }
-        }
-    }
-    return b;
-}
+static constexpr int Box = 340; // the window that casts the shadow; its middle is stretched
 
 static std::shared_ptr<KDecoration3::DecorationShadow> moonShadow()
 {
@@ -81,35 +31,13 @@ static std::shared_ptr<KDecoration3::DecorationShadow> moonShadow()
     if (auto shadow = shared.lock()) {
         return shadow;
     }
-    const QSize size(Box + Padding.left() + Padding.right(), Box + Padding.top() + Padding.bottom());
-    const QRectF box(Padding.left(), Padding.top(), Box, Box);
-    const auto near = castBy(Casts[0], size, box);
-    const auto far = castBy(Casts[1], size, box);
-
-    QImage image(size, QImage::Format_ARGB32_Premultiplied);
-    const QColor shade(Palette::SHADE);
-    for (int y = 0; y < size.height(); ++y) {
-        auto *line = reinterpret_cast<QRgb *>(image.scanLine(y));
-        for (int x = 0; x < size.width(); ++x) {
-            const int i = y * size.width() + x;
-            const qreal alpha = 1 - (1 - near[i] * Casts[0].alpha) * (1 - far[i] * Casts[1].alpha);
-            line[x] = qPremultiply(qRgba(shade.red(), shade.green(), shade.blue(), std::lround(alpha * 255)));
-        }
-    }
-    {
-        // Nothing under the window itself, or a see-through one would look dirty.
-        QPainter p(&image);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-        p.setPen(Qt::NoPen);
-        p.setBrush(Qt::black);
-        p.drawRoundedRect(box.adjusted(1, 1, -1, -1), Radius, Radius);
-    }
+    const QMargins padding = Shadow::Far.padding;
+    const QRectF box(padding.left(), padding.top(), Box, Box);
 
     auto shadow = std::make_shared<KDecoration3::DecorationShadow>();
-    shadow->setPadding(Padding);
+    shadow->setPadding(padding);
     shadow->setInnerShadowRect(QRectF(box.center(), QSizeF(1, 1)));
-    shadow->setShadow(image);
+    shadow->setShadow(Shadow::cast(Shadow::Far, Box, Radius));
     shared = shadow;
     return shadow;
 }
@@ -267,7 +195,9 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintArea)
     static const QImage paper(QStringLiteral(":/moonlight/paper.png"));
     const qreal scale = painter->device()->devicePixelRatio();
     QBrush sheet(paper);
-    sheet.setTransform(QTransform::fromScale(1 / scale, 1 / scale));
+    // The sheet starts at the corner of what the frame is round, where the application style
+    // starts its own, so the paper goes on from the title bar into the window.
+    sheet.setTransform(QTransform::fromTranslate(borderLeft(), borderTop()).scale(1 / scale, 1 / scale));
     painter->fillPath(shape, sheet);
 
     if (!window()->isMaximized()) {
