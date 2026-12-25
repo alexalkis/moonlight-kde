@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Moonlight and installs it for you.
-#   ./install.sh               all of it; sudo asks for your password for two files
+#   ./install.sh               all of it; sudo asks for your password for three files
 #   ./install.sh --home        no root: all but the window frames and the application style
 #   ./install.sh --uninstall   takes it all away again
 # It never switches anything on: at the end it says where to do that. Run it again to update,
@@ -20,6 +20,7 @@ for lib in /usr/lib/"$(uname -m)"-linux-gnu /usr/lib64 /usr/lib; do
 done
 frames=org.kde.kdecoration3/moonlight.so
 style=styles/moonlightstyle.so
+quick=moonlight/quickpaper.so      # paper for QML windows; the style loads it
 
 if [ "$1" = --uninstall ]; then
     for f in plasma/look-and-feel/moonlight plasma/desktoptheme/moonlight plasma/wallpapers/moonlight.sky wallpapers/MoonlightAthens \
@@ -27,10 +28,11 @@ if [ "$1" = --uninstall ]; then
         [ -e "$share/$f" ] && rm -r "${share:?}/$f" && echo "removed $share/$f"
     done
     root=()
-    for f in "$frames" "$style"; do
+    for f in "$frames" "$style" "$quick"; do
         [ -n "$plugins" ] && [ -e "$plugins/$f" ] && root+=("$plugins/$f")
     done
     [ ${#root[@]} = 0 ] || sudo rm -v "${root[@]}"
+    [ -z "$plugins" ] || [ ! -d "$plugins/moonlight" ] || sudo rmdir "$plugins/moonlight"
     echo "Moonlight is gone. Whatever still has it chosen in System Settings needs another choice."
     exit
 fi
@@ -39,7 +41,7 @@ fi
 need=(python3 python3-numpy python3-pil fonts-ibm-plex)
 if [ "$1" != --home ]; then
     [ -n "$plugins" ] || die "found no window frames of Plasma 6.3 or later; ./install.sh --home does without"
-    need+=(cmake make g++ qt6-base-dev)
+    need+=(cmake make g++ qt6-base-dev qt6-declarative-dev)
     [ -d build/kdecoration/usr ] || need+=(libkdecorations3-dev libkf6coreaddons-dev)
     [ -d build/kf6/usr ] || need+=(libkf6style-dev libkf6windowsystem-dev libkf6colorscheme-dev libkf6config-dev)
 fi
@@ -71,10 +73,13 @@ if [ "$1" != --home ]; then
             { tail -30 "$log"; die "could not build $dir; nothing was installed"; }
     done
     built() { find "$stage" -path "*/$1"; }
-    [ -f "$(built "$frames")" ] && [ -f "$(built "$style")" ] || die "the build left no plugins; see $log"
-    echo "installing two files in $plugins"
+    for f in "$frames" "$style" "$quick"; do
+        [ -f "$(built "$f")" ] || die "the build left no $f; see $log"
+    done
+    echo "installing three files in $plugins"
     sudo install -m 644 "$(built "$frames")" "$plugins/$frames"
     sudo install -m 644 "$(built "$style")" "$plugins/$style"
+    sudo install -D -m 644 "$(built "$quick")" "$plugins/$quick"
 fi
 python3 build.py --install
 

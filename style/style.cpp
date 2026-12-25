@@ -21,13 +21,16 @@
 #include <QMenuBar>
 #include <QPainter>
 #include <QPlatformSurfaceEvent>
+#include <QPluginLoader>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollBar>
+#include <QSettings>
 #include <QSlider>
 #include <QSpinBox>
 #include <QSplitterHandle>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyleOption>
 #include <QTabBar>
@@ -149,6 +152,32 @@ static void letPaperThrough(QAbstractScrollArea *area)
     }
 }
 
+/** Paper for a QML window, or a widget with QML in it: quickpaper.cpp. To do without:
+ *  kwriteconfig6 --file moonlightrc --group Style --key QmlPaper false */
+static void layQuickPaper(QObject *object)
+{
+    static QObject *const layer = [] () -> QObject * {
+        const QSettings settings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/moonlightrc"),
+                                 QSettings::IniFormat);
+        if (!settings.value(QStringLiteral("Style/QmlPaper"), true).toBool()
+            || QCoreApplication::applicationName().startsWith(QLatin1String("kwin"))) {
+            return nullptr;
+        }
+        return QPluginLoader(QStringLiteral("moonlight/quickpaper")).instance();
+    }();
+    if (layer) {
+        QMetaObject::invokeMethod(layer, "watch", Qt::DirectConnection, Q_ARG(QObject *, object));
+    }
+}
+
+/** With a frame round it. The panel, the desktop and popups are the Plasma style's. */
+static bool isQuickSheet(QObject *object)
+{
+    const auto *window = static_cast<QWindow *>(object);
+    return (window->type() == Qt::Window || window->type() == Qt::Dialog) && !(window->flags() & Qt::FramelessWindowHint)
+        && window->inherits("QQuickWindow") && !window->inherits("PlasmaQuick::ContainmentView");
+}
+
 // ---- Behaviour ----------------------------------------------------------------------
 
 Style::Style()
@@ -187,6 +216,10 @@ void Style::polish(QWidget *w)
 {
     KStyle::polish(w);
 
+    if (w->inherits("QQuickWidget")) {
+        layQuickPaper(w);
+        return;
+    }
     if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w)
         || qobject_cast<QAbstractSlider *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QTabBar *>(w)
         || qobject_cast<QSplitterHandle *>(w) || qobject_cast<QGroupBox *>(w)) {
@@ -279,6 +312,9 @@ bool Style::eventFilter(QObject *object, QEvent *event)
                 }
             }
         }
+    }
+    if (type == QEvent::Show && object->isWindowType() && isQuickSheet(object)) {
+        layQuickPaper(object);
     }
     if (!object->isWidgetType()) {
         return false;

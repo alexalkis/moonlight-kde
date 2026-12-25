@@ -199,7 +199,7 @@ What the mock-up shows and a style cannot do:
   wrong there, and this is right.
 - **The glow round the default button and the switch.** A widget cannot paint outside itself.
 - **QML pages.** System Settings gets our buttons, fields and foot, but its lists have the colour
-  scheme's solid amber row, and its pages are flat. QML programs that are not built on widgets do not
+  scheme's solid amber row. Its pages have paper by other means (below). QML programs that are not built on widgets do not
   use a widget style at all.
 - **The text area in Kate** has Kate's own colour theme, chosen in Kate.
 
@@ -222,8 +222,25 @@ Nothing is animated when the pointer comes and goes.
 It is not installed by `build.py`, for the same reason as the window frames; `install.sh` does it.
 
 **The paper** arrived in pieces: title bars with step 2, the panel and popups with step 3, the rest
-with step 4. Apps that paint their own backgrounds stay flat: the pages of System Settings and Discover,
-which are QML, and Chrome and GTK apps.
+with step 4, and QML windows after step 5. Chrome and GTK apps paint their own backgrounds and stay flat.
+
+QML windows (System Settings, Discover, Plasma's own settings dialogs) fill their backgrounds with plain
+rectangles and ask no style about it. `style/quickpaper.cpp` looks through such a window before each
+frame, finds the large rectangles in a window's colour and lays the tile on them, under what they hold.
+Lists stay smooth, and so do the dark sidebars, which have a list's colour. It is a plugin of its own,
+which the style loads when the first QML window comes up; the panel, the desktop, popups and KWin are
+left alone, and with Qt's software renderer the pages stay flat. It goes by Qt's name for a rectangle and
+by our exact colours, so an update of Qt or Plasma can make the pages flat again. To do without it, and
+then start the program again:
+
+    kwriteconfig6 --file moonlightrc --group Style --key QmlPaper false
+
+Tested in a KWin without a screen at 1.75x. In Plasma's wallpaper dialog the paper starts at the corner of
+the window's contents, and 99.5% of the pixels compared were the tile's. The dialog was opened, clicked through and
+closed nine times, in three sessions, without a crash. Another colour scheme takes the paper away and
+Moonlight brings it back. Looking through the window typically took 0.05 ms a frame in that dialog and
+0.1 ms in Discover, 0.4 ms at worst; what the graphics card spends was not measured. Not tried: scrolling
+long pages, resizing, and two screens of different scale.
 
 A Plasma style can draw the tile unscaled, at any scale, but only with the hint
 `hint-compose-over-border`; the ordinary way of tiling scales it. Measured at 1.75x, the docked panel,
@@ -342,6 +359,7 @@ style/                the application style, in C++; needs libkf6style-dev, libk
   look.cpp            its colours, and the shapes everything is drawn with
   draw.cpp            every control
   style.cpp           sizes, places and behaviour
+  quickpaper.cpp      paper for QML windows, a plugin of its own; needs qt6-declarative-dev
   grounds.py          what text ends up on, for build.py to check
   test/gallery.cpp    every control in every state, and how long a frame takes (-DGALLERY=ON)
 shared/shadow.h       the shadow of windows and menus

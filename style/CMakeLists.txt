@@ -34,6 +34,19 @@ target_link_libraries(moonlightstyle PRIVATE Qt6::Widgets ${KSTYLE_LIB} ${KWS_LI
 set_target_properties(moonlightstyle PROPERTIES
   PREFIX "" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/plugins/styles)
 
+# Paper for QML windows. Without Qt Quick's development package they stay flat.
+find_package(Qt6 QUIET OPTIONAL_COMPONENTS Quick QuickWidgets) # qt6-declarative-dev
+if(Qt6Quick_FOUND AND Qt6QuickWidgets_FOUND)
+  add_library(quickpaper MODULE quickpaper.cpp ${GEN}/palette.h)
+  add_dependencies(quickpaper moonlightstyle) # which generates the two files
+  qt_add_resources(quickpaper quickpaper PREFIX /moonlight-quick BASE ${GEN} FILES ${GEN}/paper.png)
+  target_include_directories(quickpaper PRIVATE ${GEN})
+  target_compile_options(quickpaper PRIVATE -Wall -Wextra)
+  target_link_libraries(quickpaper PRIVATE Qt6::Quick Qt6::QuickWidgets)
+  set_target_properties(quickpaper PROPERTIES
+    PREFIX "" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/plugins/moonlight)
+endif()
+
 # A page of every control in every state, drawn without a screen: -DGALLERY=ON
 option(GALLERY "Build the test page" OFF)
 if(GALLERY)
@@ -43,3 +56,6 @@ endif()
 
 include(GNUInstallDirs)
 install(TARGETS moonlightstyle DESTINATION ${CMAKE_INSTALL_LIBDIR}/qt6/plugins/styles)
+if(TARGET quickpaper)
+  install(TARGETS quickpaper DESTINATION ${CMAKE_INSTALL_LIBDIR}/qt6/plugins/moonlight)
+endif()
