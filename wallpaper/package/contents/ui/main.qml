@@ -80,6 +80,20 @@ WallpaperItem {
     onAheadChanged: lookForShower()
     Timer { interval: 3600000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.lookForShower() }
 
+    function onClock(moment) {          // of the place
+        const there = new Date(moment + ahead)
+        return new Date(there.getUTCFullYear(), there.getUTCMonth(), there.getUTCDate(), there.getUTCHours(), there.getUTCMinutes())
+    }
+    function shortTime(moment) { return onClock(moment).toLocaleTimeString(Qt.locale(), Locale.ShortFormat) }
+    readonly property var winds: [i18n("north"), i18n("north-east"), i18n("east"), i18n("south-east"),
+                                  i18n("south"), i18n("south-west"), i18n("west"), i18n("north-west")]
+    function whereMoon(moment, eclipse) {
+        if (moment < eclipse.rises) return i18n("Moon not up yet\nrises at %1", shortTime(eclipse.rises))
+        if (eclipse.sets && moment >= eclipse.sets) return i18n("Moon has set\nat %1", shortTime(eclipse.sets))
+        const moon = Astro.moonPlace(moment, place.lat, place.lon)
+        return i18n("Moon %1° up\nin the %2", Math.max(0, Math.round(moon.height)), winds[Math.round(moon.azimuth / 45) % 8])
+    }
+
     function finish() { dissolve.into(() => show.stop()) }
     function play(what) {
         if (show.what === what) { finish(); return }
@@ -141,20 +155,30 @@ WallpaperItem {
 
     // What time it is in the show: under the moon, where desktop icons seldom are.
     Text {
-        readonly property var there: new Date(show.now + root.ahead)
-        readonly property var local: new Date(there.getUTCFullYear(), there.getUTCMonth(), there.getUTCDate(),
-                                             there.getUTCHours(), there.getUTCMinutes())
         readonly property real unit: picture.unit / picture.pixels
         x: (picture.wide - 340) * unit - width / 2
         y: 500 * unit
         horizontalAlignment: Text.AlignHCenter
-        text: local.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-              + (show.last === "night" ? "" : "\n" + local.toLocaleDateString(Qt.locale(), "d MMMM yyyy"))
+        text: root.shortTime(show.now)
+              + (show.last === "night" ? "" : "\n" + root.onClock(show.now).toLocaleDateString(Qt.locale(), "d MMMM yyyy"))
         color: "#dfe4ff"
         style: Text.Outline
         styleColor: "#500b1030"
         font.pixelSize: Math.max(14, 46 * unit)
         opacity: show.on && dissolve.change === null ? .85 : 0
+
+        // The moon of the picture never moves, so during an eclipse this says where the real
+        // one stands, and whether it can be seen at all.
+        Text {
+            anchors { top: parent.bottom; topMargin: font.pixelSize * .3; horizontalCenter: parent.horizontalCenter }
+            visible: show.last === "eclipse"
+            horizontalAlignment: Text.AlignHCenter
+            text: visible ? root.whereMoon(show.now, show.stretch) : ""
+            color: parent.color
+            style: parent.style
+            styleColor: parent.styleColor
+            font.pixelSize: Math.max(12, parent.font.pixelSize * .72)
+        }
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 600 } }
     }

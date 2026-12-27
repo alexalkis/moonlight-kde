@@ -111,6 +111,28 @@ for (lat, lon), all_ in zip(seen, found):
         up = get_body('moon', t, here).transform_to(AltAz(obstime=t, location=here)).alt.deg
         assert up > 1, f'an eclipse below the horizon at {lat}, {lon}, {t.isot}: {up}'
 
+# Where the moon really stands, as the clock of an eclipse says; and when it rises and sets.
+spots = [(lat, lon, 1798700000000 + i * 7919 * 86400 * 41) for i in range(20) for lat, lon in seen]
+got = json.loads(subprocess.run(['node', '--input-type=module', '-e', f'''
+import * as S from {json.dumps(os.path.realpath(SKY))};
+console.log(JSON.stringify([{json.dumps(spots)}.map(([lat, lon, ms]) => S.moonPlace(ms, lat, lon)),
+    {json.dumps(seen)}.map(([lat, lon]) => S.nextEclipse(Date.UTC(2026, 11, 27), lat, lon))]));
+'''], capture_output=True, text=True, check=True).stdout)
+def moon(lat, lon, ms, air):
+    t, here = Time(ms / 1000, format='unix'), EarthLocation(lat=lat * u.deg, lon=lon * u.deg)
+    frame = AltAz(obstime=t, location=here, pressure=1010 * u.hPa * air, temperature=10 * u.deg_C, obswl=.55 * u.um)
+    return get_body('moon', t, here).transform_to(frame)
+for (lat, lon, ms), m in zip(spots, got[0]):
+    real = moon(lat, lon, ms, 0)
+    if real.alt.deg < 5: continue           # lower down astropy's air bends light too little
+    real = moon(lat, lon, ms, 1)
+    note('moon, height', abs(m['height'] - real.alt.deg), .1, f'{lat}, {lon}, {ms}')
+    note('moon, direction', abs((m['azimuth'] - real.az.deg + 180) % 360 - 180) * math.cos(real.alt.rad), .1, f'{lat}, {lon}, {ms}')
+for (lat, lon), e in zip(seen, got[1]):
+    for edge in ('rises', 'sets'):
+        if e[edge]:                         # its rim, lifted by the air: 0.83 in all
+            note('moonrise, moonset', abs(moon(lat, lon, e[edge], 0).alt.deg + .83), .3, f'{edge}, {lat}, {lon}')
+
 bad = False
 for what, (value, limit, where) in worst.items():
     bad |= value > limit

@@ -7,6 +7,7 @@ Item {
     property string what: ""            // night, eclipse, shower, or nothing
     readonly property bool on: what !== ""
     property string last: ""            // and what it was, for as long as it takes to fade away
+    property var stretch: null          // what `start` was given
     property double from: 0
     property double to: 0
     readonly property double now: from + (to - from) * way(run.duration / 1000, played)
@@ -18,8 +19,9 @@ Item {
         return t < soft ? speed * t * t / (2 * soft)
              : left < soft ? 1 - speed * left * left / (2 * soft) : speed * (t - soft / 2)
     }
-    function start(name, stretch) {
+    function start(name, its) {
         run.stop()
+        stretch = its
         played = 0
         from = stretch.from
         to = stretch.to

@@ -58,21 +58,17 @@ function discOverlap(d, R) {
     return (a1 + R * R * a2 - 0.5 * sqrt(k)) / Math.PI;
 }
 
-// Earth's umbra and penumbra relative to the moon, in lunar radii (east +x, north +y).
-// Meeus chapters 25 and 47; accurate to ~0.02° in elongation and latitude.
-export function lunarEclipse(ms) {
-    const t = (daysSince2000(ms) + 69.2 / 86400) / 36525, t2 = t * t;
+// The moon's longitude and latitude by the ecliptic of the day, its distance in km, and the
+// sun's anomaly, at `t` centuries since 2000. (Meeus chapter 47, the larger terms.)
+function moonOrbit(t) {
+    const t2 = t * t;
     const D = wrap(297.8501921 + 445267.1114034 * t - 0.0018819 * t2) * RAD;
-    if (Math.abs(wrap(D / RAD - 180 + 180) - 180) > 10)
-        return { x: 99, y: 99, umbra: 2.65, penumbra: 4.7, dim: 0, blood: 0 };
     const Lp = 218.3164477 + 481267.88123421 * t - 0.0015786 * t2;
     const M = wrap(357.5291092 + 35999.0502909 * t - 0.0001536 * t2) * RAD;
     const Mp = wrap(134.9633964 + 477198.8675055 * t + 0.0087414 * t2) * RAD;
     const F = wrap(93.2720950 + 483202.0175233 * t - 0.0036539 * t2) * RAD;
     const E = 1 - 0.002516 * t - 0.0000074 * t2;
 
-    const sunLon = 280.46646 + 36000.76983 * t + 0.0003032 * t2
-        + (1.914602 - 0.004817 * t) * sin(M) + 0.019993 * sin(2 * M) + 0.000289 * sin(3 * M);
     const moonLon = Lp
         + 6.288774 * sin(Mp) + 1.274027 * sin(2 * D - Mp) + 0.658314 * sin(2 * D)
         + 0.213618 * sin(2 * Mp) - 0.185116 * E * sin(M) - 0.114332 * sin(2 * F)
@@ -88,7 +84,19 @@ export function lunarEclipse(ms) {
     const dist = 385000.56 - 20905.355 * cos(Mp) - 3699.111 * cos(2 * D - Mp)
         - 2955.968 * cos(2 * D) - 569.925 * cos(2 * Mp) + 246.158 * cos(2 * D - 2 * Mp)
         - 152.138 * E * cos(2 * D - M - Mp);
+    return { moonLon, moonLat, dist, M };
+}
 
+// Earth's umbra and penumbra relative to the moon, in lunar radii (east +x, north +y).
+// Meeus chapters 25 and 47; accurate to ~0.02° in elongation and latitude.
+export function lunarEclipse(ms) {
+    const t = (daysSince2000(ms) + 69.2 / 86400) / 36525, t2 = t * t;
+    const D = wrap(297.8501921 + 445267.1114034 * t - 0.0018819 * t2) * RAD;
+    if (Math.abs(wrap(D / RAD - 180 + 180) - 180) > 10)
+        return { x: 99, y: 99, umbra: 2.65, penumbra: 4.7, dim: 0, blood: 0 };
+    const { moonLon, moonLat, dist, M } = moonOrbit(t);
+    const sunLon = 280.46646 + 36000.76983 * t + 0.0003032 * t2
+        + (1.914602 - 0.004817 * t) * sin(M) + 0.019993 * sin(2 * M) + 0.000289 * sin(3 * M);
     const rm = Math.asin(1737.4 / dist) / RAD;
     const pm = Math.asin(6378.14 / dist) / RAD;
     const rs = 0.266564 * (1 + 0.016708 * cos(M));
@@ -107,8 +115,21 @@ export function lunarEclipse(ms) {
     return { x, y, umbra, penumbra, dim, blood: uCov };
 }
 
+// Where the moon really stands over a place: how high, as it looks from there and through the
+// air, and in which direction. Its rim is on the horizon at -0.27.
+export function moonPlace(ms, lat, lon) {
+    const t = daysSince2000(ms) / 36525, { moonLon, moonLat, dist } = moonOrbit(t + 69.2 / 86400 / 36525);
+    const l = moonLon * RAD, b = moonLat * RAD, e = (23.43929 - 0.01300 * t) * RAD, f = lat * RAD;
+    const x = cos(b) * cos(l), y = cos(b) * sin(l) * cos(e) - sin(b) * sin(e), z = cos(b) * sin(l) * sin(e) + sin(b) * cos(e);
+    const [south, east] = turnZ([x, y, 0], -sidereal(ms, lon) * RAD);      // on the equator: to the meridian, and east of it
+    const up = cos(f) * south + sin(f) * z, north = cos(f) * z - sin(f) * south;
+    const near = atan2(up - 6378.14 / dist, Math.hypot(north, east)) / RAD;
+    const air = near > -2 ? 1.02 / 60 / Math.tan((near + 10.3 / (near + 5.11)) * RAD) : 0;
+    return { height: near + air, azimuth: wrap(atan2(east, north) / RAD) };
+}
+
 // The next total eclipse of the moon that a place sees at its deepest, with some time around
-// it, to play. The moon is then opposite the sun, so it is up if the sun is down.
+// it, to play.
 export function nextEclipse(now, lat, lon) {
     const day = 86400000, minute = 60000;
     let full = now - day / 4;
@@ -121,10 +142,17 @@ export function nextEclipse(now, lat, lon) {
             if (e.blood > 0.999 && away < near) { near = away; deepest = t; }
         }
         if (deepest && deepest + 120 * minute > now) {
-            const up = view(deepest, lat, lon, 0).up, e = fromSun(EARTH, daysSince2000(deepest) / 36525);
-            const ce = cos(OBLIQUITY), se = sin(OBLIQUITY), r = size(e);
-            const high = (up[0] * e[0] + up[1] * (e[1] * ce - e[2] * se) + up[2] * (e[1] * se + e[2] * ce)) / r;
-            if (high > 0.05) return { from: deepest - 135 * minute, to: deepest + 135 * minute, seconds: 15, deepest };
+            if (moonPlace(deepest, lat, lon).height > 2) {
+                const from = deepest - 135 * minute, to = deepest + 135 * minute;
+                // It may rise or set on the way.
+                const up = ms => moonPlace(ms, lat, lon).height > -0.27;
+                let rises = 0, sets = 0;
+                for (let t = from; t < to; t += minute) {
+                    if (!up(t) && up(t + minute)) rises = t + minute;
+                    if (up(t) && !up(t + minute)) sets = t + minute;
+                }
+                return { from, to, seconds: 15, deepest, rises, sets };
+            }
         }
         full += 20 * day;
     }

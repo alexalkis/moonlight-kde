@@ -19,6 +19,12 @@ for (const [place, [lat, lon]] of Object.entries(PLACES)) {
         now = next.to
     }
 }
+// On New Year's Eve 2028 the moon rises over Athens a minute before the shadow reaches it, and
+// sets over Sydney in the morning.
+const clock = (t, hours) => new Date(t + hours * day / 24).toISOString().slice(11, 16)
+const athens = Astro.nextEclipse(Date.UTC(2028, 11, 1), ...PLACES.Athens), sydney = Astro.nextEclipse(Date.UTC(2028, 11, 1), ...PLACES.Sydney)
+must(clock(athens.rises, 2) === '17:06' && !athens.sets, 'moonrise over Athens at ' + clock(athens.rises, 2))
+must(clock(sydney.sets, 11) === '05:57' && !sydney.rises, 'moonset over Sydney at ' + clock(sydney.sets, 11))
 const shower = (date, lat, lon, hours) =>
     Meteors.showerNight(Date.parse(date + 'T12:00Z'), hours * day / 24, t => Astro.view(t, lat, lon, 0))
 must(shower('2026-12-10', 38, 24, 2).name === 'Geminids' && shower('2027-08-10', 38, 24, 3).name === 'Perseids', 'no shower')

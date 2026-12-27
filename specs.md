@@ -354,7 +354,9 @@ and 81 constellation figures.
   Perseids*, in the week before and after their best night, plays that night in 20. The entry of what is playing says
   Stop Playing. A maximised or full-screen window or the lock screen ends it too. The present goes on underneath, and at the end the
   picture dissolves into it, as the clouds are elsewhere by then. The time stands under the moon and not in a corner,
-  because desktop icons begin at the top left. A show has the usual clouds and no live weather: it could hide the
+  because desktop icons begin at the top left. During an eclipse it also says where the real moon stands, as the one in
+  the picture never moves: that it is not up yet and when it rises, how high it is and in which direction, or when it
+  set. On New Year's Eve 2028 it rises over Athens a minute before the shadow reaches it. A show has the usual clouds and no live weather: it could hide the
   eclipse, and is not that night's anyway. At 3840x2160 it keeps 60 frames a second on an RTX 3080, at 70 to 80 W
   where the card takes 31 at rest; afterwards nothing runs. One thing it cannot know: summer time in another year and another
   zone. It takes the place's present offset, so there an eclipse may be given an hour off.
