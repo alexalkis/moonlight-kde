@@ -168,6 +168,16 @@ export function planets(ms) {
     });
 }
 
+// How to turn the sky from the moment last seen to now: where to begin, and for how long, in
+// ms. Null if it is not worth it. The stars are back where they were after a sidereal day, so
+// whole days are left out: the sky never goes round more than once.
+export function catchUp(shown, now) {
+    const gone = now - shown;
+    if (!(gone >= 600000)) return null;
+    const turn = gone % 86164090.5;
+    return turn < 600000 ? null : { from: now - turn, duration: 1800 + turn / 3600000 * 120 };
+}
+
 // The moment to show. `offset` is how far the place's clock is ahead of UTC, in ms.
 export function moment(now, realTime, hour, offset) {
     if (realTime) return now;

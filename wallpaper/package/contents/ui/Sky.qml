@@ -21,6 +21,7 @@ Item {
     property var observation: null
     property bool moving: true
     property bool resting: false
+    property bool catchingUp: false     // turning quickly from an earlier moment to now
     readonly property var targetWeather: liveWeather && observation
                                          ? Weather.target(observation, looking) : Weather.manual
     property var priorWeather: null
@@ -131,7 +132,7 @@ Item {
     onNowChanged: {
         const elapsed = (now - previousTime) / 1000
         previousTime = now
-        if (elapsed <= 0 || elapsed > 15) return
+        if (catchingUp || elapsed <= 0 || elapsed > 15) return
         // Integrate the difference from the usual drift. A new wind must not
         // multiply the Unix timestamp and teleport the cloud pattern.
         if (moving && liveWeather && (observation || blend < 1))
@@ -195,6 +196,10 @@ Item {
         anchors.fill: parent
         visible: !sky.broken
         blending: false
+        // Keep the picture. Anything else that moves in the window, a raindrop or a widget,
+        // makes Qt draw all of it again, and without this that means the whole sky.
+        layer.enabled: true
+        layer.textureSize: Qt.size(Math.round(sky.across), Math.round(sky.down))
         fragmentShader: "sky.frag.qsb"
 
         property size size: Qt.size(sky.across, sky.down)

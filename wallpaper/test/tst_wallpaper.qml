@@ -21,7 +21,10 @@ Item {
 
         function initTestCase() {
             if (sky.broken) skip("ShaderEffect unavailable")
+            // It may be drawn already, and it stands still: ask for a frame before waiting for one.
+            sky.now += 1000
             verify(waitForRendering(sky))
+            sky.now -= 1000
         }
 
         function test_milkyWay() {

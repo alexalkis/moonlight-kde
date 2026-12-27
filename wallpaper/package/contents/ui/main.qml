@@ -1,4 +1,5 @@
 import QtQuick
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import "sky.mjs" as Astro
 import "places.mjs" as Places
@@ -8,7 +9,6 @@ WallpaperItem {
 
     readonly property var place: Places.find(configuration.Place)
     readonly property bool resting: covered.on || locked.on || battery.on
-    property double now: Date.now()
 
     // Each of these leans on a part of Plasma that may be missing or change: if it cannot
     // be loaded, that reason to rest is never given, and the sky goes on.
@@ -21,9 +21,26 @@ WallpaperItem {
     Loader { id: clock; active: !root.configuration.RealTime; source: "PlaceClock.qml"
         onLoaded: item.zone = Qt.binding(() => root.configuration.Place) }
 
-    function tick() {
-        now = Astro.moment(Date.now(), configuration.RealTime, configuration.Hour,
-                           clock.item ? clock.item.offset() : -new Date().getTimezoneOffset() * 60000)
+    CatchUp { id: shown; still: Kirigami.Units.longDuration <= 1 }
+
+    function moment() {
+        return Astro.moment(Date.now(), configuration.RealTime, configuration.Hour,
+                            clock.item ? clock.item.offset() : -new Date().getTimezoneOffset() * 60000)
+    }
+    function tick() { shown.jump(moment()) }
+
+    // Back in view. In real time the sky turns to where it is now while you look; on battery,
+    // or at a fixed hour, it is simply put right. If something still hides it, the moment last
+    // seen is kept for when nothing does.
+    function wake() {
+        if (covered.on || locked.on) return
+        if (configuration.RealTime && !battery.on) shown.glide(moment())
+        else tick()
+    }
+    onRestingChanged: {
+        if (!resting || !shown.gliding) return
+        if (covered.on || locked.on) shown.pause()
+        else tick()                     // unplugged on the way: it stands still from here
     }
 
     // In ten seconds the stars move one pixel of a 4K screen, so nobody sees them do it.
@@ -32,13 +49,13 @@ WallpaperItem {
         interval: root.configuration.RealTime ? 10000 : 60000
         running: !root.resting
         repeat: true
-        onTriggered: root.tick()
+        onTriggered: if (!shown.gliding) root.tick()
     }
-    // Uncovered, unlocked or plugged in: put it right before anybody has looked. The first
-    // two also on battery, where it otherwise stands still.
-    Connections { target: covered; function onOnChanged() { if (!covered.on) root.tick() } }
-    Connections { target: locked; function onOnChanged() { if (!locked.on) root.tick() } }
-    Connections { target: battery; function onOnChanged() { if (!root.resting) root.tick() } }
+    // Uncovered, unlocked or plugged in. The first two also on battery, where it otherwise
+    // stands still.
+    Connections { target: covered; function onOnChanged() { if (!covered.on) root.wake() } }
+    Connections { target: locked; function onOnChanged() { if (!locked.on) root.wake() } }
+    Connections { target: battery; function onOnChanged() { if (!battery.on) root.wake() } }
     Connections {
         target: root.configuration
         function onValueChanged() { root.tick() }
@@ -55,7 +72,8 @@ WallpaperItem {
 
     Sky {
         anchors.fill: parent
-        now: root.now
+        now: shown.now
+        catchingUp: shown.gliding
         latitude: root.place.lat
         longitude: root.place.lon
         looking: root.configuration.Looking

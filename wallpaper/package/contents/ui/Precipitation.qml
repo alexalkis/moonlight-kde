@@ -1,6 +1,7 @@
 import QtQuick
 
-// Separate scene-graph items let drops fall without updating the sky shader.
+// Separate scene-graph items, over the picture of the sky that Sky.qml keeps: the drops
+// fall without the sky being worked out again.
 // A fixed hour shows one still frame. Each layer wraps outside the viewport.
 Item {
     id: precipitation

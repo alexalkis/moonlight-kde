@@ -202,10 +202,12 @@ def foreground(near):
     for q in range(-60, 251):      # the hill comes up in front of its foot
         y = max(gb + 6 - int(9 * np.sin(np.pi * (q + 60) / 310)), at(gx + q) + 1)
         rim.line([(gx + q + X, y + Y), (gx + q + X, H)], fill=0)
+        ends = min(1, (q + 61) / 50, (251 - q) / 50)      # and it has no ends to be seen
         for i in range(60):
-            if y + i + Y < H: fg.putpixel((gx + q + X, y + i + Y), (16, 18, 42, int(255 * (1 - i / 60))))
+            if y + i + Y < H: fg.putpixel((gx + q + X, y + i + Y), (16, 18, 42, int(255 * (1 - i / 60) * ends)))
     soften = ImageFilter.GaussianBlur(.6)
-    return fg.filter(soften), silver.filter(soften), gx, gb
+    # With the alpha multiplied in, or the blur draws a dark line round everything.
+    return fg.convert('RGBa').filter(soften).convert('RGBA'), silver.filter(soften), gx, gb
 
 
 def vegetation(near):

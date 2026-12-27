@@ -451,7 +451,7 @@ void main() {
         c = mix(c, sky0.rgb, masks.g) + masks.b * .225 * rimLight;
     if (mist > 0.0) {
         float distanceFog = .26 + .62 * exp(-abs(m.y - HORIZON) / 550.0);
-        c = mix(c, mix(sky3.rgb, haze.rgb, .12), mist * distanceFog * (1.0 - foliage * masks.g));
+        c = mix(c, mix(sky3.rgb, haze.rgb, .12), mist * distanceFog);
     }
 
     vec2 corner = qt_TexCoord0 * 2.0 - 1.0;

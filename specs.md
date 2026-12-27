@@ -313,6 +313,14 @@ and 81 constellation figures.
   and on battery. It is put right the moment it is uncovered or unlocked, on battery too. KWin asks a
   covered wallpaper for frames all the same, so it finds out by itself, from Plasma's own QML modules.
   If one of those is missing, that reason to stop is lost and the rest works.
+- **It catches up.** Uncovered, unlocked or plugged in after ten minutes or more, the sky turns from where
+  it was last seen to where it is now: 1.8 seconds, and 0.12 more for every hour. After days it starts
+  with the stars where they were and goes round once at most. It jumps instead on battery, at a fixed
+  hour, and when animations are switched off in System Settings. Covered again on the way, it stops
+  there and takes the rest the next time.
+- **The picture is kept** in a texture, 32 MB at 3840x2160. Qt draws a whole window again when
+  anything in it moves, and rain, snow and widgets used to make it work out the sky each time: 0.6 ms on an RTX 3080
+  at that size, now 0.07.
 - **Screens.** A taller screen gets more sky, a wider one more hills, up to 32:9. A narrow one keeps the
   right side, with the moon and the Acropolis.
 - **The settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up: whose sky,
@@ -352,7 +360,7 @@ with the clock moved, as after sleep; and midnight. Two screens at 1.75x and 1x 
 picture alone was looked at in 1920x1080, 16:10, 3:2, 5:4, 21:9, 32:9 and portrait, and over Sydney.
 Desktop icon labels, the panel and windows in front of it read well.
 
-Measurements before the extra atmospheric effects, landscape lighting and meteors, against
+Measurements before the extra atmospheric effects, landscape lighting, meteors and the kept picture, against
 Plasma's own picture wallpaper and a plain colour, side by side at 3840x2160 for four minutes
 with nobody at the desktop:
 
@@ -431,12 +439,14 @@ style/                the application style, in C++; needs libkf6style-dev, libk
 shared/shadow.h       the shadow of windows and menus
 wallpaper/            the live wallpaper
   package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),
-                      sky.mjs (the astronomy), meteors.mjs (shooting stars), config.qml (the settings page)
+                      CatchUp.qml (turning to the present), sky.mjs (the astronomy),
+                      meteors.mjs (shooting stars), config.qml (the settings page)
   sky.frag            the shader; `build.py --shader` compiles it, and needs qt6-shader-baker
   paint.py            paints the land, the city, the clouds and the moon; build.py runs it
   make_data.py        made data/stars.png and data/figures.png from the Yale catalogue, once
   data/               those two and the compiled shader, committed
   test/tst_wallpaper.qml  candle timing, screen crops and optional layers in the built wallpaper
+  test/tst_catchup.qml    the sky turning to the present, and stopping on the way
   test/check_meteors.mjs  shower directions and paths across different screens, run with node
   test/check_sky.py   the astronomy against astropy; needs node and python3-astropy
 mockup/
