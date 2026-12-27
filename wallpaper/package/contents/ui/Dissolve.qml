@@ -1,0 +1,47 @@
+import QtQuick
+
+// Lies over a picture. `into` keeps what it looks like, changes it, and lets the old fade
+// away. Between times it holds no copy.
+ShaderEffectSource {
+    id: root
+    property Item picture
+    property var change: null
+    live: false
+    visible: sourceItem !== null
+
+    function into(what) {
+        fade.stop()
+        change = what
+        opacity = 1
+        sourceItem = picture
+        scheduleUpdate()
+        late.restart()
+    }
+    // Nobody is looking: whatever was to change is somebody else's business now.
+    function drop() {
+        late.stop()
+        fade.stop()
+        change = null
+        sourceItem = null
+    }
+    function go() {
+        late.stop()
+        if (!change) return
+        const now = change
+        change = null
+        now()
+        fade.start()
+    }
+    onScheduledUpdateCompleted: go()
+    Timer { id: late; interval: 500; onTriggered: root.go() }      // if no picture was drawn
+    NumberAnimation {
+        id: fade
+        target: root
+        property: "opacity"
+        from: 1
+        to: 0
+        duration: 900
+        easing.type: Easing.InOutQuad
+        onFinished: root.sourceItem = null
+    }
+}

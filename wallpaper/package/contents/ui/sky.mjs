@@ -107,6 +107,30 @@ export function lunarEclipse(ms) {
     return { x, y, umbra, penumbra, dim, blood: uCov };
 }
 
+// The next total eclipse of the moon that a place sees at its deepest, with some time around
+// it, to play. The moon is then opposite the sun, so it is up if the sun is down.
+export function nextEclipse(now, lat, lon) {
+    const day = 86400000, minute = 60000;
+    let full = now - day / 4;
+    for (let moons = 0; moons < 400; ++moons) {
+        full += wrap(180 - moonAge(full)) / 360 * 29.530589 * day;
+        for (let i = 0; i < 3; ++i) full += (wrap(360 - moonAge(full)) - 180) / 360 * 29.530589 * day;
+        let deepest = 0, near = 9;
+        for (let t = full - 180 * minute; t <= full + 180 * minute; t += 2 * minute) {
+            const e = lunarEclipse(t), away = Math.hypot(e.x, e.y);
+            if (e.blood > 0.999 && away < near) { near = away; deepest = t; }
+        }
+        if (deepest && deepest + 120 * minute > now) {
+            const up = view(deepest, lat, lon, 0).up, e = fromSun(EARTH, daysSince2000(deepest) / 36525);
+            const ce = cos(OBLIQUITY), se = sin(OBLIQUITY), r = size(e);
+            const high = (up[0] * e[0] + up[1] * (e[1] * ce - e[2] * se) + up[2] * (e[1] * se + e[2] * ce)) / r;
+            if (high > 0.05) return { from: deepest - 135 * minute, to: deepest + 135 * minute, seconds: 15, deepest };
+        }
+        full += 20 * day;
+    }
+    return null;
+}
+
 // How far the moon's north leans to the left: as when it rises, looking east; as when it
 // sets, looking west; upright to the south and north, or upside down south of the equator;
 // and between these by degrees.

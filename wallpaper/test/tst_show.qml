@@ -1,0 +1,98 @@
+// The night played fast, and the way in and out of it. Build first, as for
+// tst_wallpaper.qml, and like that it needs a graphics card.
+import QtQuick
+import QtTest
+import "../../dist/share/plasma/wallpapers/moonlight.sky/contents/ui" as Wallpaper
+
+Item {
+    id: stage
+    width: 640
+    height: 360
+    readonly property double then: Date.UTC(2026, 11, 27, 19)
+    Wallpaper.Show { id: show }
+    Wallpaper.Sky {
+        id: sky
+        anchors.fill: parent
+        now: show.on ? show.now : stage.then
+        show: show.what
+        catchingUp: show.on
+        shootingStars: true
+        liveWeather: true
+        observation: overcast
+    }
+    readonly property var overcast: ({ cover: 1, haze: .3, speed: 5, direction: 90, rain: .6, snow: 0, storm: false, wet: 1 })
+    Wallpaper.Dissolve { id: dissolve; anchors.fill: parent; picture: sky }
+    SignalSpy { id: over; target: show; signalName: "over" }
+
+    TestCase {
+        name: "Show"
+        when: windowShown
+        function init() { show.stop(); dissolve.drop(); over.clear(); wait(50) }
+
+        function test_play() {
+            show.start("night", { from: stage.then, to: stage.then + 86400000, seconds: 4 })
+            let last = show.now, seen = 0
+            compare(last, stage.then)
+            while (!over.count) {
+                wait(15)
+                verify(show.now >= last)
+                if (show.now > last) ++seen
+                last = show.now
+            }
+            verify(seen > 60)
+            compare(show.now, stage.then + 86400000)
+            verify(show.on)                     // it waits there to be taken away
+            show.stop()
+            compare(sky.now, stage.then)
+            compare(show.now, stage.then + 86400000)    // the clock under the moon fades out with this
+            compare(show.last, "night")
+        }
+        function test_startAgain() {
+            show.start("night", { from: 0, to: 86400000, seconds: 30 })
+            wait(300)
+            show.start("eclipse", { from: 5000, to: 9000, seconds: 15 })
+            compare(show.what, "eclipse")
+            verify(show.now >= 5000 && show.now < 5100)
+            compare(over.count, 0)
+        }
+        function test_weatherStaysOut() {
+            const today = sky.amount("cover")
+            verify(sky.amount("rain") > 0)
+            show.start("eclipse", { from: stage.then, to: stage.then + 1000, seconds: 15 })
+            compare(sky.amount("rain"), 0)
+            verify(sky.amount("cover") !== today)
+            show.stop()
+            compare(sky.blend, 1)               // back at once, not in a minute
+            compare(sky.amount("cover"), today)
+            verify(sky.amount("rain") > 0)
+        }
+        function test_shower() {
+            const from = Date.UTC(2026, 11, 13, 20)
+            show.start("shower", { from, to: from + 6 * 3600000, seconds: 20 })
+            let streaks = 0, before = 1
+            for (let i = 0; i < 200; ++i) {
+                wait(20)
+                if (sky.flight < before) ++streaks
+                before = sky.flight
+            }
+            verify(streaks >= 3, streaks + " in four seconds")
+            show.stop()
+            compare(sky.flight, 1)
+        }
+        function test_dissolve() {
+            let changed = 0
+            dissolve.into(() => ++changed)
+            compare(changed, 0)                 // not before the old picture is kept
+            tryVerify(() => changed === 1, 1000)
+            verify(dissolve.visible)
+            tryVerify(() => !dissolve.visible, 3000)
+            compare(dissolve.sourceItem, null)
+            compare(changed, 1)
+            dissolve.into(() => ++changed)
+            dissolve.drop()
+            wait(700)
+            compare(changed, 1)
+            verify(!dissolve.visible)
+        }
+    }
+}

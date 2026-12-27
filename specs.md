@@ -348,6 +348,16 @@ and 81 constellation figures.
   and on battery. It is put right the moment it is uncovered or unlocked, on battery too. KWin asks a
   covered wallpaper for frames all the same, so it finds out by itself, from Plasma's own QML modules.
   If one of those is missing, that reason to stop is lost and the rest works.
+- **It plays.** The desktop's right-click menu has three entries. *Play the Night* runs the next 24 hours in 30
+  seconds, from the picture that is there. *Show the Next Eclipse* finds the next total eclipse of the moon that the
+  chosen place sees at its deepest, and plays its four and a half hours in 15 seconds. *Show the Geminids* or *the
+  Perseids*, in the week before and after their best night, plays that night in 20. The entry of what is playing says
+  Stop Playing. A maximised or full-screen window or the lock screen ends it too. The present goes on underneath, and at the end the
+  picture dissolves into it, as the clouds are elsewhere by then. The time stands under the moon and not in a corner,
+  because desktop icons begin at the top left. A show has the usual clouds and no live weather: it could hide the
+  eclipse, and is not that night's anyway. At 3840x2160 it keeps 60 frames a second on an RTX 3080, at 70 to 80 W
+  where the card takes 31 at rest; afterwards nothing runs. One thing it cannot know: summer time in another year and another
+  zone. It takes the place's present offset, so there an eclipse may be given an hour off.
 - **It catches up.** Uncovered, unlocked or plugged in after ten minutes or more, the sky turns from where
   it was last seen to where it is now: 1.8 seconds, and 0.12 more for every hour. After days it starts
   with the stars where they were and goes round once at most. It jumps instead on battery, at a fixed
@@ -483,7 +493,7 @@ style/                the application style, in C++; needs libkf6style-dev, libk
 shared/shadow.h       the shadow of windows and menus
 wallpaper/            the live wallpaper
   package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),
-                      CatchUp.qml (turning to the present), sky.mjs (the astronomy),
+                      CatchUp.qml (turning to the present), Show.qml (playing), Dissolve.qml, sky.mjs (the astronomy),
                       meteors.mjs (shooting stars), city.mjs (the city's hours), config.qml (the settings page)
   city.py             the lights of the city, for paint.py: streets, windows, cars
   sky.frag            the shader of the picture; `build.py --shader` compiles both, and needs qt6-shader-baker
@@ -494,6 +504,8 @@ wallpaper/            the live wallpaper
   data/               those three and the compiled shaders, committed
   test/tst_wallpaper.qml  candle timing, screen crops and optional layers in the built wallpaper
   test/tst_weather.qml    reading reports, keeping them, and what lies on the ground
+  test/tst_show.qml       playing, its shooting stars, and the dissolve; needs the graphics card
+  test/check_shows.mjs    eclipses and showers found for the menu, run with node
   test/tst_catchup.qml    the sky turning to the present, and stopping on the way
   test/check_meteors.mjs  shower directions and paths across different screens, run with node
   test/check_city.mjs     the city's hours run smoothly round the clock, run with node

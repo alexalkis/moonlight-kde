@@ -1,7 +1,9 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import "sky.mjs" as Astro
+import "meteors.mjs" as Meteors
 import "places.mjs" as Places
 
 WallpaperItem {
@@ -66,6 +68,41 @@ WallpaperItem {
     Connections { target: clock.item; function onChanged() { root.tick() } }
     Component.onCompleted: tick()
 
+    // The right-click menu of the desktop. What is playing can be stopped there.
+    Show { id: show; onOver: root.finish() }
+    readonly property bool hidden: covered.on || locked.on
+    onHiddenChanged: if (hidden) { dissolve.drop(); show.stop() }
+    property var showerNight: null      // when there is one about
+    function lookForShower() {
+        showerNight = Meteors.showerNight(Date.now(), ahead, t => Astro.view(t, place.lat, place.lon, 0))
+    }
+    onPlaceChanged: lookForShower()
+    onAheadChanged: lookForShower()
+    Timer { interval: 3600000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.lookForShower() }
+
+    function finish() { dissolve.into(() => show.stop()) }
+    function play(what) {
+        if (show.what === what) { finish(); return }
+        const from = shown.now
+        const stretch = what === "eclipse" ? Astro.nextEclipse(Date.now(), place.lat, place.lon)
+                      : what === "shower" ? showerNight : { from, to: from + 86400000, seconds: 30 }
+        if (!stretch) return
+        // The night sets out from the picture that is there, unless that has today's weather.
+        if (what === "night" && !show.on && !weather.available) show.start(what, stretch)
+        else dissolve.into(() => show.start(what, stretch))
+    }
+    component Entry: PlasmaCore.Action {
+        property string what
+        property string name
+        text: show.what === what ? i18n("Stop Playing") : name
+        icon.name: show.what === what ? "media-playback-stop" : "media-playback-start"
+        onTriggered: root.play(what)
+    }
+    Entry { id: night; what: "night"; name: i18n("Play the Night") }
+    Entry { id: eclipse; what: "eclipse"; name: i18n("Show the Next Eclipse") }
+    Entry { id: shower; what: "shower"; name: i18n("Show the %1", root.showerNight ? root.showerNight.name : "") }
+    contextualActions: picture.broken ? [] : showerNight ? [night, eclipse, shower] : [night, eclipse]
+
     Weather {
         id: weather
         place: root.place
@@ -74,9 +111,11 @@ WallpaperItem {
     }
 
     Sky {
+        id: picture
         anchors.fill: parent
-        now: shown.now
-        catchingUp: shown.gliding
+        now: show.on ? show.now : shown.now
+        show: show.what
+        catchingUp: shown.gliding || show.on
         latitude: root.place.lat
         longitude: root.place.lon
         clockAhead: root.ahead
@@ -94,8 +133,29 @@ WallpaperItem {
         vegetation: root.configuration.ForegroundVegetation
         readonly property bool live: root.configuration.RealTime && !root.resting
         candlelight: root.configuration.ChapelCandlelight && live
-        shootingStars: root.configuration.ShootingStars && live
+        shootingStars: root.configuration.ShootingStars && (live || show.on)
         distantLightning: root.configuration.DistantLightning
         constellations: root.configuration.Constellations
+    }
+    Dissolve { id: dissolve; anchors.fill: parent; picture: picture }
+
+    // What time it is in the show: under the moon, where desktop icons seldom are.
+    Text {
+        readonly property var there: new Date(show.now + root.ahead)
+        readonly property var local: new Date(there.getUTCFullYear(), there.getUTCMonth(), there.getUTCDate(),
+                                             there.getUTCHours(), there.getUTCMinutes())
+        readonly property real unit: picture.unit / picture.pixels
+        x: (picture.wide - 340) * unit - width / 2
+        y: 500 * unit
+        horizontalAlignment: Text.AlignHCenter
+        text: local.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+              + (show.last === "night" ? "" : "\n" + local.toLocaleDateString(Qt.locale(), "d MMMM yyyy"))
+        color: "#dfe4ff"
+        style: Text.Outline
+        styleColor: "#500b1030"
+        font.pixelSize: Math.max(14, 46 * unit)
+        opacity: show.on && dissolve.change === null ? .85 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 600 } }
     }
 }

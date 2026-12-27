@@ -94,6 +94,23 @@ for (name, kind), t, r in zip(ECLIPSES, ec_times, ec_out):
         elif kind == 'deep': assert .85 < r['blood'] < 1.0, f'expected deep partial on {name}: {r}'
         elif kind == 'penumbral': assert r['dim'] > .1 and r['blood'] == 0, f'expected penumbral on {name}: {r}'
 
+# The eclipses offered to a place: the moon is really above its horizon.
+seen = [(lat, lon) for lat, lon in ((37.98, 23.73), (35.7, 139.7), (34, -118.2), (-33.9, 151.2))]
+found = json.loads(subprocess.run(['node', '--input-type=module', '-e', f'''
+import * as S from {json.dumps(os.path.realpath(SKY))};
+console.log(JSON.stringify({json.dumps(seen)}.map(([lat, lon]) => {{
+    const all = []; let now = Date.UTC(2026, 11, 27);
+    for (let i = 0; i < 4; ++i) {{ const e = S.nextEclipse(now, lat, lon); all.push(e.deepest); now = e.to; }}
+    return all;
+}})));
+'''], capture_output=True, text=True, check=True).stdout)
+for (lat, lon), all_ in zip(seen, found):
+    here = EarthLocation(lat=lat * u.deg, lon=lon * u.deg)
+    for ms in all_:
+        t = Time(ms / 1000, format='unix')
+        up = get_body('moon', t, here).transform_to(AltAz(obstime=t, location=here)).alt.deg
+        assert up > 1, f'an eclipse below the horizon at {lat}, {lon}, {t.isot}: {up}'
+
 bad = False
 for what, (value, limit, where) in worst.items():
     bad |= value > limit

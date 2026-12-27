@@ -24,12 +24,17 @@ Item {
     property bool moving: true
     property bool resting: false
     property bool catchingUp: false     // turning quickly from an earlier moment to now
-    readonly property var targetWeather: liveWeather && observation
+    // What is being played, if anything: night, eclipse or shower. It has the usual clouds,
+    // where the clock puts them: today's weather might hide it, and is not that night's.
+    property string show: ""
+    property string lastShow: ""
+    readonly property var targetWeather: liveWeather && observation && !show
                                          ? Weather.target(observation, looking) : Weather.manual
     property var priorWeather: null
     property real blend: 1
     property double blendStart: 0
     property real windOffset: 0
+    readonly property real blown: show ? 0 : windOffset
     function amount(field) {
         if (!clouds && (field === "clouds" || field === "cover")) return 0
         return blend === 1 ? targetWeather[field]
@@ -40,7 +45,8 @@ Item {
     // Switching off must also finish a fade already returning to manual weather.
     onLiveWeatherChanged: if (!liveWeather) blend = 1
     onTargetWeatherChanged: {
-        if (liveWeather && lastWeather) {
+        if (show !== lastShow) blend = 1        // the picture dissolves already
+        else if (liveWeather && lastWeather) {
             const previous = {}
             for (const field of ["clouds", "cover", "haze", "drift", "rain", "snow", "wet", "snowed"])
                 previous[field] = blend === 1 ? lastWeather[field]
@@ -50,6 +56,7 @@ Item {
             blend = 0
         }
         lastWeather = targetWeather
+        lastShow = show
     }
     Timer {
         running: sky.blend < 1 && !sky.resting
@@ -161,13 +168,29 @@ Item {
         const radiant = Meteors.shower(now, view)
         waitSeconds -= elapsed * (radiant ? 4 : 1)
         if (waitSeconds > 0) return
+        if (shoot(radiant, 900 + 600 * Math.random())) waitSeconds = 480 + Math.random() * 720
+    }
+    function shoot(radiant, ms) {
         const path = Meteors.track(fromX, fromY, wide, radiant)
-        if (!path) return
-        waitSeconds = 480 + Math.random() * 720
+        if (!path) return false
         track = Qt.vector4d(...path)
         fragment = Math.random() < .18
-        streak.duration = 900 + Math.round(600 * Math.random())
+        streak.duration = Math.round(ms)
         streak.start()
+        return true
+    }
+    // In a show they come by the clock on the wall: a few in a night, or a shower.
+    readonly property bool showering: show === "shower"
+    Timer {
+        running: !sky.broken && sky.visible && (sky.showering || sky.show === "night" && sky.shootingStars)
+        repeat: true
+        interval: sky.showering ? 150 : 5000
+        onRunningChanged: if (!running) streak.stop()
+        onTriggered: {
+            if (!sky.showering) interval = 4000 + 3500 * Math.random()
+            else if (streak.running || Math.random() < .5) return
+            sky.shoot(Meteors.shower(sky.now, sky.view), sky.showering ? 450 + 350 * Math.random() : 1100)
+        }
     }
     // One muted sheet of light with a slower afterglow, behind the hills.
     SequentialAnimation {
@@ -193,7 +216,8 @@ Item {
     Image { id: land; source: sky.panorama ? "../images/land-wide.png" : "../images/land.png"; visible: false; mipmap: true }
     Image { id: silver; source: sky.panorama ? "../images/silver-wide.png" : "../images/silver.png"; visible: false; mipmap: true }
     // How the land faces and what can lie on it: only on nights when that shows.
-    readonly property bool answering: !broken && (amount("wet") > 0 || amount("snowed") > 0 || storm || eclipse.blood > 0)
+    readonly property bool answering: !broken && (amount("wet") > 0 || amount("snowed") > 0 || storm || eclipse.blood > 0
+                                                  || show === "eclipse")     // before it begins, or it would stutter
     Image { id: relief; source: !sky.answering ? "" : sky.panorama ? "../images/relief-wide.png" : "../images/relief.png"; visible: false; mipmap: true }
     Image { id: city; source: !sky.cityLights ? "" : sky.panorama ? "../images/lights-wide.png" : "../images/lights.png"; visible: false; mipmap: true }
     Image { id: lines; source: sky.constellations ? "../images/figures.png" : ""; visible: false; smooth: false }
@@ -223,7 +247,7 @@ Item {
         property real cover: effect.cover
         property real wet: Math.min(1, 3 * Math.max(sky.amount("rain"), sky.amount("snow")))
         // Across the zenith in some hours: two pixels of a 4K screen each time it is drawn.
-        property real drift: ((sky.now / 1000 + sky.windOffset) / 700000) % 1
+        property real drift: ((sky.now / 1000 + sky.blown) / 700000) % 1
         property real lights: effect.lights
         property color halo: Colours.halo
         property color eclipseColour: Colours.eclipse
@@ -293,7 +317,7 @@ Item {
         property real phaseLight: sky.illumination * (1 - 0.88 * sky.eclipse.dim)
         property vector4d eclipseShadow: Qt.vector4d(sky.eclipse.x, sky.eclipse.y, sky.eclipse.umbra, sky.eclipse.penumbra)
         property real eclipseBlood: sky.eclipse.blood
-        property real highDrift: ((sky.now / 1000 + sky.windOffset) / 43000) % 1
+        property real highDrift: ((sky.now / 1000 + sky.blown) / 43000) % 1
         property vector4d meteor: sky.track
         property real flight: sky.flight
         property real fragment: sky.fragment ? 1 : 0

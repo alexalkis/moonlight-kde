@@ -14,6 +14,20 @@ export function shower(now, view) {
     return up > 0 ? [project(view.right), up, project(view.ahead)] : null
 }
 
+// The best night of a shower that is a week away at most, to play: from nine in the evening
+// to five by the clock of the place, which is `ahead` of UTC by so many ms. Null at other
+// times of the year, and where its radiant does not rise that night.
+export function showerNight(now, ahead, viewAt) {
+    const day = 86400000, year = new Date(now + ahead).getUTCFullYear()
+    for (const [name, month, date] of [["Perseids", 7, 13], ["Geminids", 11, 14]]) {
+        const morning = Date.UTC(year, month, date) - ahead
+        if (Math.abs(now - morning) > 7 * day) continue
+        const from = morning - day / 8, to = morning + day * 5 / 24
+        if (shower(to, viewAt(to))) return { from, to, seconds: 20, name }
+    }
+    return null
+}
+
 // A short straight track in the same 3840 × 2160 coordinates as sky.frag.
 // Keep both ends inside the visible sky, clear of the moon and the hills.
 export function track(left, top, width, radiant, random = Math.random) {
