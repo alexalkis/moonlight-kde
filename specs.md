@@ -465,6 +465,11 @@ The theme has no settings program of its own.
   the rest; a whole icon set is hundreds of drawings.
 - **Splash, lock screen and cursors.** None is drawn yet.
 - **The horizon** may be too purple. It could go bluer and colder.
+- **TODO: the everyday eclipse should follow the real moon.** Outside a show the picture turns copper in every eclipse
+  of the moon, also while the moon is below the horizon of the chosen place. `moonPlace()` in `sky.mjs` knows
+  when that is (its height is under -0.27); to decide is what the picture does then, and how it changes over at moonrise
+  or moonset. Shows stay as they are, as they say in words where the moon is. Over Athens it first matters
+  on 6 July 2028, for the first 40 minutes of a partial eclipse, and then on 26 June 2029, when the moon sets eclipsed.
 - **The name.** Moonlight is also a well-known game-streaming program. We know, and like the name
   anyway. Search the KDE Store for it before a release.
 - **The licence.** What it must allow for: NASA's pictures (the moon, the Milky Way) are generally not under
