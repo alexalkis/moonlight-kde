@@ -109,7 +109,7 @@ Item {
             sky.distantLightning = false
             compare(sky.blend, 0)
             sky.blend = .5
-            compare(sky.amount("cover"), .5)
+            fuzzyCompare(sky.amount("cover"), .675, .0001)      // from the .35 it has by itself
             sky.blend = 1
             verify(waitForRendering(sky))
             verify(!original.equals(grabImage(sky)))
@@ -204,6 +204,35 @@ Item {
                 sky.vegetation = false
                 sky.now = originalTime
                 sky.moving = true
+                waitForRendering(sky)
+            }
+        }
+
+        function test_cloudsComeRound() {
+            // Their drift starts again after 700,000 seconds. Nobody may see it.
+            const originalTime = sky.now, turn = 700000000
+            const again = Math.ceil(sky.now / turn) * turn
+            try {
+                sky.now = again - 1
+                verify(waitForRendering(sky))
+                const before = grabImage(sky)
+                sky.now = again + 1
+                verify(waitForRendering(sky))
+                const after = grabImage(sky)
+                let cloudy = 0
+                sky.clouds = false
+                verify(waitForRendering(sky))
+                const clear = grabImage(sky)
+                for (let y = 10; y < 380; y += 10)
+                    for (let x = 10; x < 950; x += 10) {
+                        const px = Math.floor(x * sky.pixels), py = Math.floor(y * sky.pixels)
+                        verify(Math.abs(before.blue(px, py) - after.blue(px, py)) < 12, x + "," + y)
+                        if (Math.abs(clear.blue(px, py) - after.blue(px, py)) > 12) ++cloudy
+                    }
+                verify(cloudy > 100)
+            } finally {
+                sky.clouds = true
+                sky.now = originalTime
                 waitForRendering(sky)
             }
         }

@@ -362,7 +362,7 @@ def milky_way(out):
 
 
 def clouds(out):
-    """One seamless texture. Red holds the low banks, green the swept ice fibres,
+    """One seamless texture. Red says where there is cloud at all, green the swept ice fibres,
     blue their fine, bright edges. Warp the fibres before resampling, once at build time."""
     def field(rows, cols, seed):
         return wrapped(512, 1024, rows, cols, 6, .56, seed, True)
@@ -382,10 +382,39 @@ def clouds(out):
                            ((1, 1), (1, 1), (0, 0)), 'wrap')).save(os.path.join(out, 'clouds.png'))
 
 
+def puff(out):
+    """A cube of cloud, 64 each way, that repeats in all three directions, as an atlas: eight
+    rows of eight slices, each with a texel of margin. Red holds the billows clouds.frag builds
+    them from, green and blue the finer curls it bites out of them."""
+    N = 64
+    def cells(n, seed):         # high at scattered points, low halfway between them
+        p = np.random.default_rng(seed).random((n, n, n, 3)); g = (np.arange(N) + .5) / N * n
+        at = np.stack(np.meshgrid(g, g, g, indexing='ij'), -1); i = at.astype(int); near = np.full((N, N, N), 9.)
+        for d in np.ndindex(3, 3, 3):
+            j = i + np.array(d) - 1; q = p[tuple(np.moveaxis(j % n, -1, 0))]
+            near = np.minimum(near, ((j + q - at)**2).sum(-1))
+        return 1 - np.clip(np.sqrt(near), 0, 1)
+    def value(n, seed):
+        a = np.random.default_rng(seed).random((n, n, n)); g = np.arange(N) / N * n; i = g.astype(int); f = g - i
+        f = f * f * f * (f * (6 * f - 15) + 10)
+        for axis in range(3):
+            a = np.moveaxis(a, axis, -1); a = np.moveaxis(a[..., i] * (1 - f) + a[..., (i + 1) % n] * f, -1, axis)
+        return a
+    def layers(kind, n, octaves, seed):
+        a = sum(kind(n * 2**o, seed + o) * .5**o for o in range(octaves)); return (a - a.min()) / (a.max() - a.min())
+    base = .45 * layers(value, 4, 4, 1) + .55 * layers(cells, 4, 3, 11)
+    base = (base - base.min()) / (base.max() - base.min())
+    cube = np.stack([base, layers(cells, 6, 3, 21), layers(cells, 12, 2, 31)], axis=-1)
+    atlas = np.zeros((528, 528, 3))
+    for k in range(N):
+        atlas[k // 8 * 66:k // 8 * 66 + 66, k % 8 * 66:k % 8 * 66 + 66] = np.pad(cube[k], ((1, 1), (1, 1), (0, 0)), 'wrap')
+    Image.fromarray((atlas * 255 + .5).astype(np.uint8)).save(os.path.join(out, 'puff.png'))
+
+
 def paint(out):
     os.makedirs(out, exist_ok=True)
     land(out); moon(out); milky_way(out)
-    clouds(out)
+    clouds(out); puff(out)
 
 
 if __name__ == '__main__':

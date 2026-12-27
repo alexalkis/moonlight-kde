@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the theme into dist/share, laid out like ~/.local/share.
 `build.py --install` also copies it there. It never switches anything on.
-`build.py --shader` compiles wallpaper/sky.frag, after a change to it: that takes Qt's qsb,
+`build.py --shader` compiles the wallpaper's two shaders, after a change to them: that takes Qt's qsb,
 from the package qt6-shader-baker, and what comes out is committed."""
 import json, os, shutil, subprocess, sys
 import palette as p, plasma_style
@@ -120,7 +120,8 @@ def live_wallpaper():
     source = os.path.join(ROOT, 'wallpaper')
     base = 'plasma/wallpapers/moonlight.sky'
     shutil.copytree(os.path.join(source, 'package'), os.path.join(OUT, base))
-    shutil.copy(os.path.join(source, 'data', 'sky.frag.qsb'), os.path.join(OUT, base, 'contents', 'ui'))
+    for f in ('sky', 'clouds'):
+        shutil.copy(os.path.join(source, 'data', f + '.frag.qsb'), os.path.join(OUT, base, 'contents', 'ui'))
     colours = dict(p.SKY_LIGHT, sky=[c for _, c in p.SKY], planets=p.PLANETS)
     write(f'{base}/contents/ui/colours.mjs', '// Made by build.py from palette.py\n' + ''.join(
         f'export const {k} = {json.dumps(c)};\n' for k, c in colours.items()))
@@ -147,7 +148,7 @@ def live_wallpaper():
 
     # Painted, not committed, like the picture above.
     images, painter = os.path.join(ROOT, 'build', 'wallpaper', 'images'), os.path.join(source, 'paint.py')
-    made = os.path.join(images, 'clouds.png')          # the last one it writes
+    made = os.path.join(images, 'puff.png')          # the last one it writes
     if not os.path.exists(made) or os.path.getmtime(made) < max(os.path.getmtime(f) for f in (painter, os.path.join(ROOT, 'palette.py'), os.path.join(ROOT, 'mockup', 'moon-map.jpg'))):
         subprocess.run([sys.executable, painter, images], check=True)
     out = os.path.join(OUT, base, 'contents', 'images')
@@ -250,8 +251,9 @@ if '--shader' in sys.argv:
                 if q and os.path.exists(q)), None)
     if not qsb:
         sys.exit('no qsb: it is in the package qt6-shader-baker')
-    subprocess.run([qsb, '--glsl', '300 es,130,150', '-o', os.path.join(ROOT, 'wallpaper/data/sky.frag.qsb'),
-                    os.path.join(ROOT, 'wallpaper/sky.frag')], check=True)
+    for f in ('sky', 'clouds'):
+        subprocess.run([qsb, '--glsl', '300 es,130,150', '-o', os.path.join(ROOT, f'wallpaper/data/{f}.frag.qsb'),
+                        os.path.join(ROOT, f'wallpaper/{f}.frag')], check=True)
 
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()

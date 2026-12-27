@@ -46,7 +46,7 @@ export function read(data, now) {
 }
 
 // Manual effects are available whenever their individual switches are on.
-export const manual = { clouds: 1, cover: 0, haze: 0, drift: 1, rain: 0, snow: 0, storm: true }
+export const manual = { clouds: 1, cover: .35, haze: 0, drift: 1, rain: 0, snow: 0, storm: true }
 
 // Positive across the picture is right. Wind bearings point towards the source.
 export function target(report, bearing) {

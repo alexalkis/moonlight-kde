@@ -24,7 +24,7 @@ layout(std140, binding = 0) uniform buf {
     float moonAge;          // radians, 0 new, pi full
     float moonLean;         // radians
     float moonLight;        // of its glow, 1 at full moon
-    float milky, clouds, drift, planets, lights, figures;     // how much of each
+    float milky, clouds, planets, lights, figures;            // how much of each
     float phaseLight, highDrift;
     vec4 meteor;   // start, displacement in picture pixels
     float flight, fragment;
@@ -43,6 +43,7 @@ layout(binding = 6) uniform sampler2D lightsMap;
 layout(binding = 7) uniform sampler2D figureMap;
 
 layout(binding = 8) uniform sampler2D silverMap;
+layout(binding = 9) uniform sampler2D puffs;         // what clouds.frag drew
 
 const float SCALE = 1358.0, HORIZON = 1720.0, MOON = 92.0;
 const int CELLS = 128;                                        // as in make_data.py
@@ -180,28 +181,14 @@ vec2 cirrus(vec2 m) {
     return cloudAt(uv).gb * (1.0 - smoothstep(770.0, 1430.0, m.y)) * clouds;
 }
 
-vec2 bankUV(vec2 m) {
-    return vec2(m.x / 3840.0 * .55 + drift, m.y / 2160.0 * 1.1);
-}
-
-float lowOpacity(vec2 m, float low) {
-    return .18 * clamp((low - .50) * 3.2, 0.0, 1.0)
-         * exp(-pow((m.y - 1180.0) / 330.0, 2.0)) * clouds;
-}
-
-float deckOpacity(float bank) {
-    float density = smoothstep(.34, .66, bank + .72 * (cover - .5));
-    return density * smoothstep(0.0, .28, cover) * (.70 + .29 * cover);
-}
+// The clouds of clouds.frag, already lit: their light, and how much they hide.
+vec4 bankAt(vec2 m) { return texture(puffs, (m - origin) * unit / size); }
 
 // Sample the same layers that obscure the lunar disc. Scattered glow
 // brightens the clouds but cannot cast a sharp edge on the landscape.
 float transmission(vec2 m) {
-    vec2 uv = bankUV(m);
-    float low = cloudAt(uv).r;
-    float light = (1.0 - .64 * cirrus(m).x) * (1.0 - lowOpacity(m, low));
-    if (cover > 0.0)
-        light *= 1.0 - deckOpacity(.72 * low + .28 * cloudAt(uv * 3.0).r);
+    float light = 1.0 - .64 * cirrus(m).x;
+    if (cover > 0.0) light *= 1.0 - bankAt(m).a;
     return light;
 }
 
@@ -241,16 +228,15 @@ vec3 candle(vec2 m, vec3 stone) {
     return warm.rgb * strength * (.76 * glass + .20 * spill);
 }
 
-// Scatter light from below the skyline through the low cloud banks. Only
+// Scatter light from below the skyline through the clouds. Only
 // the air behind the landscape lights up, even on a narrow portrait crop.
 vec3 sheetLightning(vec2 m) {
     vec2 p = (m - vec2(lightningX, 1550.0)) / vec2(435.0, 300.0);
     float falloff = exp(-dot(p, p));
     float scatter = .65;
-    if (clouds > 0.0) {
-        float bank = cloudAt(bankUV(m)).r;
-        float detail = cloudAt(m / vec2(1200.0, 980.0) + vec2(drift, 0.0)).r;
-        scatter += .65 * smoothstep(.34, .72, bank + .38 * (detail - .5));
+    if (cover > 0.0) {
+        vec4 bank = bankAt(m);     // from below and behind: the thick of a cloud lights up most
+        scatter += 1.5 * bank.a - 1.1 * max(bank.b, 0.0);
     }
     return pulse * falloff * scatter * (.19 * cloud.rgb + .08 * falloff * cold.rgb);
 }
@@ -420,17 +406,19 @@ void main() {
             float scattering = exp(-r / 430.0);
             c = c * (1.0 - .64 * ice.x) + (.155 * ice.x + .082 * ice.y)
               * moonLight * (1.0 + 2.45 * scattering) * haloTint;
-            vec2 uv = bankUV(m);
-            float low = cloudAt(uv).r;
-            float opacity = lowOpacity(m, low);
-            c = c * (1.0 - opacity) + opacity * 2.0 * cloud.rgb * (0.42 + 0.8 * moonLight * exp(-r / 1100.0));
             if (cover > 0.0) {
-                // A broken deck closes over the stars. Even in full overcast
-                // the moon lights the cloud from behind.
-                float bank = .72 * low + .28 * cloudAt(uv * 3.0).r;
-                vec3 deck = skyColour(clamp(m.y / HORIZON, 0.0, 1.0)) * .64
-                          + cloud.rgb * (.035 + .16 * bank + .23 * scattering * moonLight);
-                c = mix(c, deck, deckOpacity(bank));
+                vec4 bank = bankAt(m);
+                float through = 1.0 - bank.a;
+                vec3 behind = c * through;
+                if (r < MOON * 3.0) {
+                    // The moon is far brighter than a screen can show it: thin cloud leaves its face,
+                    // thicker cloud blurs it into a glow, and only then does it go.
+                    float face = clamp((MOON - r) * unit + 0.5, 0.0, 1.0);
+                    behind = mix(behind, c * max(through, sqrt(through) * smoothstep(.02, .55, through)), face);
+                    float lamp = phaseLight * (1.0 - eclipseBlood) * exp(-pow(r / (MOON * 1.12), 2.0)) * bank.a * smoothstep(0.0, .22, through);
+                    behind += mix(halo.rgb, vec3(1.0, .96, .84), .55) * lamp * .42;
+                }
+                c = behind + bank.rgb;
             }
         }
         if (pulse > 0.0) c += sheetLightning(m);

@@ -277,8 +277,17 @@ and 81 constellation figures.
   moon a thin crescent is left, and the glow never falls under 60%, because the theme's light has to
   come from somewhere. Its tilt depends on the latitude and on which way the sky looks: as it rises,
   looking east; as it sets, looking west; upright between. In Sydney it is the other way up.
-- **Clouds** controls two layers. Low bands drift over the horizon. Higher, thinner cirrus catches
-  silver light at its edges, veils the moon and spreads its halo.
+- **Clouds** controls two layers. The lower one has thickness: a slab of cloud above the hill, seen in
+  perspective from below and lit from where the moon is, so that edges turn silver, thin cloud glows and
+  the bodies stay indigo. It covers 35% of the sky, or what live weather reports. The moon shines
+  through thin cloud, blurs behind thicker, and is lost in rain. In an eclipse the clouds go copper
+  and dim. They drift and slowly change shape, some two pixels of a 4K screen at a time, and
+  come round after eight days. Higher, thinner cirrus catches silver light at its edges, veils
+  the moon and spreads its halo.
+- **What the clouds cost.** They are drawn by a shader of their own at half the size of the screen, once
+  for every time the sky moves: 2 to 3 ms at the usual 35% and about 13 at 95%, on an RTX 3080
+  at 3840x2160. While the sky catches up they are drawn at a quarter, about 5 ms at 95%. The picture of
+  them takes 16 MB. No slower card has been tried; there, switching Clouds off saves all of it.
 - **Lunar halo** adds a faint ring outside the ordinary glow, with a warm inner rim and a
   diffuse blue outer edge. It follows the moon's phase and the drifting cirrus, and also works
   at a fixed hour. It is off by default.
@@ -293,7 +302,7 @@ and 81 constellation figures.
 - **Distant lightning** is off by default and available in real time. A silent violet glow rises
   behind the hills for 140 ms and fades over 850 ms. The first pulse comes after 1 to 3 minutes
   of visible sky and the next after 12 to 28 minutes. It works independently of shooting stars
-  and clouds. When clouds are on, the light picks out the folds of the low banks.
+  and clouds. When clouds are on, they light up from behind.
 - **Moonlight on the land** lights the ridges, exposed rock, cypress edges, chapel dome and
   cross, and the tips of the foreground vegetation together. Four samples across the lunar
   disc measure how much light passes through the visible cloud layers. A passing cloud
@@ -441,10 +450,11 @@ wallpaper/            the live wallpaper
   package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),
                       CatchUp.qml (turning to the present), sky.mjs (the astronomy),
                       meteors.mjs (shooting stars), config.qml (the settings page)
-  sky.frag            the shader; `build.py --shader` compiles it, and needs qt6-shader-baker
+  sky.frag            the shader of the picture; `build.py --shader` compiles both, and needs qt6-shader-baker
+  clouds.frag         the shader of the clouds, which sky.frag lays over the stars
   paint.py            paints the land, the city, the clouds and the moon; build.py runs it
   make_data.py        made data/stars.png and data/figures.png from the Yale catalogue, once
-  data/               those two and the compiled shader, committed
+  data/               those two and the compiled shaders, committed
   test/tst_wallpaper.qml  candle timing, screen crops and optional layers in the built wallpaper
   test/tst_catchup.qml    the sky turning to the present, and stopping on the way
   test/check_meteors.mjs  shower directions and paths across different screens, run with node

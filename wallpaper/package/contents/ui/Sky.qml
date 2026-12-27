@@ -136,7 +136,7 @@ Item {
         // Integrate the difference from the usual drift. A new wind must not
         // multiply the Unix timestamp and teleport the cloud pattern.
         if (moving && liveWeather && (observation || blend < 1))
-            windOffset = (windOffset + elapsed * (amount("drift") - 1)) % 3010000
+            windOffset = (windOffset + elapsed * (amount("drift") - 1)) % 30100000
         if (chapelVisible && !candleStep) {
             candleWait -= elapsed
             if (candleWait <= 0) {
@@ -186,10 +186,47 @@ Item {
     Image { id: milky; source: "../images/milky.png"; visible: false }
     Image { id: moonFace; source: "../images/moon.png"; visible: false; mipmap: true }
     Image { id: cloudBank; source: "../images/clouds.png"; visible: false }
+    Image { id: puffCube; source: "../images/puff.png"; visible: false }
     Image { id: land; source: sky.panorama ? "../images/land-wide.png" : "../images/land.png"; visible: false; mipmap: true }
     Image { id: silver; source: sky.panorama ? "../images/silver-wide.png" : "../images/silver.png"; visible: false; mipmap: true }
     Image { id: city; source: !sky.cityLights ? "" : sky.panorama ? "../images/lights-wide.png" : "../images/lights.png"; visible: false; mipmap: true }
     Image { id: lines; source: sky.constellations ? "../images/figures.png" : ""; visible: false; smooth: false }
+
+    // The clouds take the graphics card longer than all the rest, and are soft: so they are
+    // drawn at half the size, once for every time the sky moves. While it turns to catch up it
+    // moves sixty times a second, and nobody can look closely: a quarter will do.
+    ShaderEffect {
+        id: cloudLayer
+        readonly property bool on: !sky.broken && cover > 0
+        readonly property int coarse: sky.catchingUp ? 4 : 2
+        anchors.fill: parent
+        visible: false
+        blending: false
+        layer.enabled: on
+        layer.smooth: true
+        layer.format: ShaderEffectSource.RGBA16F        // in eight bits the dark ones have steps
+        layer.textureSize: Qt.size(Math.ceil(sky.across / coarse), Math.ceil(sky.down / coarse))
+        fragmentShader: "clouds.frag.qsb"
+
+        property size size: effect.size
+        property point origin: effect.origin
+        property real unit: effect.unit
+        property point moonAt: effect.moonAt
+        property real moonLight: effect.moonLight
+        property real eclipseBlood: effect.eclipseBlood
+        property real cover: effect.cover
+        property real wet: Math.min(1, 3 * Math.max(sky.amount("rain"), sky.amount("snow")))
+        // Across the zenith in some hours: two pixels of a 4K screen each time it is drawn.
+        property real drift: ((sky.now / 1000 + sky.windOffset) / 700000) % 1
+        property real lights: effect.lights
+        property color halo: Colours.halo
+        property color eclipseColour: Colours.eclipse
+        property color cloud: Colours.cloud
+        property color haze: Colours.haze
+        property color sky2: Colours.sky[2]
+        property var puffMap: puffCube
+        property var cloudMap: cloudBank
+    }
 
     ShaderEffect {
         id: effect
@@ -265,13 +302,12 @@ Item {
         property real clouds: sky.amount("clouds")
         property real cover: sky.amount("cover")
         property real mist: sky.amount("haze")
-        // They move only when the sky does: some 6 pixels of a 4K screen a minute.
-        property real drift: ((sky.now / 1000 + sky.windOffset) / 70000) % 1
         property real planets: sky.planets ? 1 : 0
         property real lights: sky.cityLights ? 1 : 0
         property real figures: sky.constellations ? 0.34 : 0
 
         property var starMap: stars
+        property var puffs: cloudLayer.on ? cloudLayer : stars
         property var milkyMap: milky
         property var moonMap: moonFace
         property var cloudMap: cloudBank
