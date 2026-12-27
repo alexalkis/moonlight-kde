@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Where everything in the sky is, for a moment and a place. Nothing here knows about QML,
 // so test/check_sky.py can run it in node and hold it against astropy.
 // Moments are milliseconds since 1970, UTC; angles are degrees unless they say otherwise.

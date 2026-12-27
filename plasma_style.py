@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """The Plasma style: panel, popups, tooltips, task buttons, selected rows and headings.
 What is not here, Plasma takes from its default style.
 
@@ -377,5 +379,5 @@ def write(root, colours):
                     b'defaultWidth=3840\ndefaultHeight=2160\n\n[ContrastEffect]\nenabled=false\n\n'
                     b'[AdaptiveTransparency]\nenabled=true\n')
     put('metadata.json', (json.dumps({'KPlugin': {
-        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'moonlight', 'Name': 'Moonlight',
+        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'moonlight', 'License': 'GPL-2.0-or-later', 'Name': 'Moonlight',
         'Description': 'Night, dark paper and one lamp'}, 'X-Plasma-API': '5.0'}, indent=4) + '\n').encode())

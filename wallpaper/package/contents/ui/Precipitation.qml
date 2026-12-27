@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
 // Separate scene-graph items, over the picture of the sky that Sky.qml keeps: the drops

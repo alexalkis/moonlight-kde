@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
 // A stretch of the sky, played fast: `now` runs from one moment to another, gathers speed

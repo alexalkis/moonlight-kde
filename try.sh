@@ -4,6 +4,8 @@
 # It has its own settings, data, runtime directory and D-Bus under build/try, made
 # afresh each time, so nothing in the real desktop is switched or written to. Your
 # files are the real ones, though: a file deleted in there is deleted.
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 set -e
 cd "$(dirname "$(readlink -f "$0")")"
 

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import "meteors.mjs" as Meteors
 import "sky.mjs" as Astro

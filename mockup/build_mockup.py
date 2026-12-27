@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Draws the mock-up in specs.md: two pages in project/, for the design canvas or a
 browser. `build_mockup.py ../wallpaper.jpg`: the wallpaper's address, seen from there."""
 import sys, os

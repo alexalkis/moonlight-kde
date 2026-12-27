@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Moonlight's colours. Everything that has a colour gets it from here.
 
 The moon, upper right, is the only light: edges catch it, nothing else is bright.

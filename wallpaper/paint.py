@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Paints the parts of the wallpaper that stay put: the hills, the city, the Acropolis,
 the chapel and the cypresses, the moon's face, and what the clouds are made of. build.py runs it. It comes out the same every time.
 

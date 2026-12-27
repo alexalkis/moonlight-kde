@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Writes data/stars.png and data/figures.png: the real stars, and the lines of the
 constellations, laid out so that the shader can ask what is near any point of the sky.
 

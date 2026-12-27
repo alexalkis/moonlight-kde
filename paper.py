@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Moonlight's paper: what title bars, toolbars, sidebars, dialogs, menus and the panel
 are made of. The bumps are lit by the moon, upper right, like every other edge.
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Writes the theme into dist/share, laid out like ~/.local/share.
 `build.py --install` also copies it there. It never switches anything on.
 `build.py --shader` compiles the wallpaper's two shaders, after a change to them: that takes Qt's qsb,
@@ -104,7 +106,7 @@ def konsole():
 def wallpaper():
     base = 'wallpapers/MoonlightAthens'
     write(f'{base}/metadata.json', json.dumps({'KPlugin': {
-        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'MoonlightAthens', 'Name': 'Moonlight: Athens'}}, indent=4) + '\n')
+        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'MoonlightAthens', 'License': 'GPL-2.0-or-later', 'Name': 'Moonlight: Athens'}}, indent=4) + '\n')
     images = os.path.join(OUT, base, 'contents', 'images')
     os.makedirs(images, exist_ok=True)
     # Painted, not committed: it is 8 MB and comes out the same every time.
@@ -195,7 +197,7 @@ def global_theme():
     """One entry in System Settings that chooses all the rest. What it names has to be installed."""
     base = 'plasma/look-and-feel/moonlight'
     write(f'{base}/metadata.json', json.dumps({'KPackageStructure': 'Plasma/LookAndFeel', 'KPlugin': {
-        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'moonlight', 'Name': 'Moonlight',
+        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'moonlight', 'License': 'GPL-2.0-or-later', 'Name': 'Moonlight',
         'Description': 'A moonlit night: soft paper, and lamps where something is alive'},
         'X-Plasma-APIVersion': '2'}, indent=4) + '\n')
     # Plasma 6.6 looks for the fonts' names in each other's groups before it takes them from

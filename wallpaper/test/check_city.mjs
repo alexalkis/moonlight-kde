@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // The hours of the city run smoothly round the clock: node check_city.mjs
 import { life } from '../package/contents/ui/city.mjs'
 let worst = 0, before = life(-60000, 0)

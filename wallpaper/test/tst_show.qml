@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // The night played fast, and the way in and out of it. Build first, as for
 // tst_wallpaper.qml, and like that it needs a graphics card.
 import QtQuick

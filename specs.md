@@ -464,6 +464,13 @@ frames were switched on, and were misplaced when their order was changed.
 
 The theme has no settings program of its own.
 
+**The licence** is GPL-2.0-or-later, for the code and for the pictures the code paints: the text is in `LICENSE`.
+Like much of KDE, whoever passes on a changed version passes on its source too. Not under it is what came from others:
+NASA's pictures (the moon, the Milky Way) are generally not under
+copyright in the United States; NASA asks to be named and not to seem to endorse. The credits are in
+`wallpaper/package/contents/credits.txt`. NASA's newer star map of 2020 is not used, because
+its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 IGO).
+
 ## 7. Not decided
 
 - **Icons.** The folders in the mock-up are ours. The plan is to recolour Breeze's folders and leave
@@ -477,14 +484,11 @@ The theme has no settings program of its own.
   on 6 July 2028, for the first 40 minutes of a partial eclipse, and then on 26 June 2029, when the moon sets eclipsed.
 - **The name.** Moonlight is also a well-known game-streaming program. We know, and like the name
   anyway. Search the KDE Store for it before a release.
-- **The licence.** What it must allow for: NASA's pictures (the moon, the Milky Way) are generally not under
-  copyright in the United States; NASA asks to be named and not to seem to endorse. The credits are in
-  `wallpaper/package/contents/credits.txt`. NASA's newer star map of 2020 is not used, because
-  its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 IGO).
 
 ## 8. Files
 
 ```
+LICENSE               GPL-2.0-or-later
 palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
 plasma_style.py       the Plasma style, as SVGs; build.py runs it

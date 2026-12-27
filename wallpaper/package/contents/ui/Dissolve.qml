@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
 // Lies over a picture. `into` keeps what it looks like, changes it, and lets the old fade

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // What the menu of the desktop finds to play: node check_shows.mjs
 import * as Astro from '../package/contents/ui/sky.mjs'
 import * as Meteors from '../package/contents/ui/meteors.mjs'

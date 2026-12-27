@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """The lights of the city, for paint.py: a plain seen from the hill, with districts, avenues and
 parks. They go on three layers, because each has hours of its own: the lamps burn all night,
 the windows go dark one by one, and the cars come and go. sky.frag puts them together.

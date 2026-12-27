@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Paints Moonlight's wallpaper, Athens. The stars are the real ones (Yale catalogue,
 from stars.inc) facing east over Athens, 2026-12-24 21:00 local. The moon is
 in tonight's phase but placed by hand: it is the light source of the whole theme."""

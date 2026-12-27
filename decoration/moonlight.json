@@ -2,6 +2,7 @@
     "KPlugin": {
         "Id": "moonlight",
         "Name": "Moonlight",
+        "License": "GPL-2.0-or-later",
         "Description": "Paper title bars, lit by the moon"
     },
     "org.kde.kdecoration3": {

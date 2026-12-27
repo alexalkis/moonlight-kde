@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 // The shadow of a window frame or a popup: down and to the left, away from the moon.
 

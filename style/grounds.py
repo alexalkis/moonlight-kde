@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """What the application style puts text on, for build.py to check.
 
 The amounts are the ones in draw.cpp: change them there and here together."""

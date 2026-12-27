@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // gallery states|widgets OUT.png [rtl] [big]: what the current style draws, without a screen.
 #include <algorithm>
 #include <QElapsedTimer>

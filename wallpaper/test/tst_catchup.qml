@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // The sky turning to the present when it comes back into view. Build first, as for
 // tst_wallpaper.qml; this one needs no graphics card.
 import QtQuick

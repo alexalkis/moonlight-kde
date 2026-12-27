@@ -1,4 +1,6 @@
 #version 440
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // The clouds on their own, smaller than the screen: a layer with thickness, a little way up,
 // seen from the hill and lit by the moon. Out: their light, and how much sky they hide.
 // Sky.qml sets it up, sky.frag lays it over the stars and lets it go into the haze far away;

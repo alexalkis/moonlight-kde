@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Holds sky.mjs against astropy, which shares nothing with it: the stars, the planets and
 the moon's phase, for several dates and places. Needs node and python3-astropy; no network."""
 import json, math, os, subprocess, sys, warnings

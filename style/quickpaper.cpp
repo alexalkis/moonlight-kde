@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Paper for QML windows. They fill their backgrounds with plain rectangles and ask no style about
 // it, so this finds the rectangles that have a window's colour and lays the sheet on them, under
 // whatever else they hold. It is a plugin of its own so that programs without QML do not load

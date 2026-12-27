@@ -1,4 +1,6 @@
 #version 440
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // The wallpaper, in one pass: the sky from the catalogue, the moon, thin cloud, and the
 // painted land in front. Sky.qml sets it up; `build.py --shader` compiles it.
 //

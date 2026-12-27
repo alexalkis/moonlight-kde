@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // The clock here is wall time, even when the stars are set to a fixed hour.
 export const refresh = 15 * 60000
 export const lifetime = 3 * 3600000

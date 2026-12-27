@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Writes data/milky.png: how bright the Milky Way is, with its real dust, laid out straight.
 
 It comes from NASA's Deep Star Maps of 2012, a hundred million stars of the Bright Star,

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Run with node. The shower direction is checked against an independent
 // measurement of angular separation at the two ends of each track.
 import assert from 'node:assert/strict'

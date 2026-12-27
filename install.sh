@@ -5,6 +5,8 @@
 #   ./install.sh --uninstall   takes it all away again
 # It never switches anything on: at the end it says where to do that. Run it again to update,
 # also after an upgrade of Plasma.
+# SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+# SPDX-License-Identifier: GPL-2.0-or-later
 set -e
 cd "$(dirname "$(readlink -f "$0")")"
 die() { echo "$0: $*" >&2; exit 1; }

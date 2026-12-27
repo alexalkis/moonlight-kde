@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Nominal peak dates and radiants (J2000 degrees), IMO calendar, table 5:
 // https://www.imo.net/files/meteor-shower/cal2026.pdf#page=25
 // An impression of the showers, not a forecast of individual meteors.

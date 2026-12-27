@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Alex Argiropoulos
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Build with python3 build.py first. Run with qmltestrunner -input wallpaper/test
 // on a Qt Quick graphics backend that supports ShaderEffect.
 import QtQuick

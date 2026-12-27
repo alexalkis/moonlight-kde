@@ -5,6 +5,7 @@
         "Description": "The real sky, now, over Athens or anywhere else",
         "Icon": "weather-clear-night",
         "Id": "moonlight.sky",
+        "License": "GPL-2.0-or-later",
         "Name": "Moonlight",
         "Version": "1.0"
     },
