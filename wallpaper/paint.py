@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import palette as P
+from city import city
 
 SPAN, LEFT, TOP, FOOT = 7680, -1920, 1440, 2160     # the land starts below 1440
 H = FOOT - TOP
@@ -79,12 +80,12 @@ class Canvas:
         self.c = np.zeros((H, SPAN, 3), np.float32)
         self.a = np.zeros((H, SPAN), np.float32)
         self.silver = np.zeros_like(self.a)  # moonlit ridges and right-facing edges
-        self.lights = np.zeros((H, SPAN, 3), np.float32)
+        self.lights, self.windows, self.cars = (np.zeros((H, SPAN, 3), np.float32) for _ in range(3))
         # Which way it faces, to the right and up, and how readily snow and water lie on it.
         self.right, self.up, self.lies = (np.zeros_like(self.a) for _ in range(3))
 
     def cover(self, colour, a):
-        for im in (self.c, self.lights):
+        for im in (self.c, self.lights, self.windows, self.cars):
             im *= (1 - a)[..., None]
         for im in (self.silver, self.right, self.up, self.lies):
             im *= 1 - a
@@ -175,22 +176,6 @@ class Canvas:
 def tops(alpha, deep):
     """What has nothing above it, so many pixels deep."""
     return alpha * (1 - np.pad(alpha, ((deep, 0), (0, 0)))[:-deep])
-
-
-LAMPS = [np.array(c, np.float32) for c in ((1, .70, .34), (1, .82, .56), (1, .56, .26), (.80, .88, 1))]
-
-
-def city(cv, y0, y1, count, small, large, gain, seed):
-    for part, (x0, w) in enumerate(((0, 3840), (LEFT, 1920), (3840, 1920))):
-        r = np.random.default_rng((seed, part))
-        for _ in range(count * w // 3840):
-            u, x = r.random(), x0 + r.random() * w
-            if r.random() > .35 + .65 * np.exp(-((x - 2500) / 1300)**2): continue
-            c = LAMPS[r.choice(4, p=[.5, .28, .16, .06])]
-            s, a = small + (large - small) * u, gain * (.25 + .75 * r.random()**2)
-            y = y0 + (y1 - y0) * u
-            cv.splat(cv.lights, x, y, s, c, a)
-            if r.random() < .07: cv.splat(cv.lights, x, y, s * 6, c, a * .16)
 
 
 def acropolis():
@@ -353,11 +338,11 @@ def land(out):
     cv.land(far, P.HILLS[0], 330, .74); cv.slopes(far, 0)
     city_hill = ridge(1735, 70, .48, 8, lambda x: -70 * np.exp(-((x - 500) / 500)**2))
     cv.land(city_hill, P.HILLS[1], 200, .54); cv.slopes(city_hill, 1)
-    city(cv, 1752, 1960, 7200, .9, 1.9, .95, 24)
+    city(cv, 1752, 1960, False)
     ax, ay = 3290, 1640      # the middle of the Acropolis
     cv.c += (np.exp(-(((cv.xx - ax) / 620)**2 + ((cv.yy - ay + 90) / 230)**2)) * cv.a * .15)[..., None] * rgb(P.SKY_LIGHT['flood'])
     cv.rock(cv.paste(acropolis(), ax - 650, ay - 278), ay - 278, ax - 650)
-    city(cv, 1935, 2060, 1500, 1.4, 2.4, .8, 25)
+    city(cv, 1935, 2060, True)
     near = ridge(1985, 80, .47, 14, lambda x: -120 * np.exp(-((x - 560) / 620)**2) + 35 * np.exp(-((x - 2100) / 500)**2)
                  - 95 * np.exp(-((x - 3500) / 700)**2) - 60 * np.exp(-((x + 1500) / 600)**2) - 70 * np.exp(-((x - 5300) / 600)**2))
     cv.land(near, P.HILLS[2], 160, .34); cv.slopes(near, 2)
@@ -381,7 +366,7 @@ def land(out):
     silver.crop((-LEFT, 0, 3840 - LEFT, H)).save(os.path.join(out, 'silver.png'))
     relief = byte(np.dstack((cv.right * .5 + .5, cv.up, cv.lies)))
     Image.fromarray(relief).save(os.path.join(out, 'relief-wide.png')); Image.fromarray(relief[middle]).save(os.path.join(out, 'relief.png'))
-    lit = byte(cv.lights)[LIGHTS_TOP - TOP:LIGHTS_FOOT - TOP]
+    lit = np.concatenate([byte(im[LIGHTS_TOP - TOP:LIGHTS_FOOT - TOP]) for im in (cv.lights, cv.windows, cv.cars)])
     Image.fromarray(lit).save(os.path.join(out, 'lights-wide.png')); Image.fromarray(lit[middle]).save(os.path.join(out, 'lights.png'))
 
 

@@ -313,6 +313,16 @@ and 81 constellation figures.
   disc measure how much light passes through the visible cloud layers. A passing cloud
   softens the silver edges even at constant weather coverage. They disappear at new moon
   and during totality. The chapel lamps, city lights and Acropolis floodlights stay warm.
+- **The city lives.** It is a plain in perspective, with districts that each have a street grid of their own, some
+  lively and some quiet, long avenues, and parks where nobody lives. The street lamps burn all night. Every window
+  has a time of its own to go dark and another to light up: nearly all are lit at nine in the evening, about a third
+  at one, one in twenty at four, and from five they come back. The cars on the avenues follow the same
+  day, and the glow on the horizon sinks a little when the city sleeps. It is always night here, so by day a bit over
+  half the windows are lit. It goes by the clock of the chosen place, or by the fixed hour, and comes with City
+  lights. The chapel's lamp never goes out: somebody is in.
+- **How a window is switched.** Each is alone in a cell of 8 by 7 pixels of the picture, and its light ends inside it. The
+  shader makes two hours out of the number of the cell. So one picture is enough, with lamps, windows and cars one above
+  the other: 21 MB of the card's memory at 3840x2160, where it was 7. The time it takes could not be told from none.
 - **The land answers the sky.** In rain the city's lights stretch out on wet streets, and the chapel's door and
   window lie on the ground in front of it. Snow gathers on the mountain and the near hill first, then on
   roofs, the walls of the Acropolis, rock ledges and cypresses; the chapel lights it at the door. Lightning shows the ravines of the mountain
@@ -474,7 +484,8 @@ shared/shadow.h       the shadow of windows and menus
 wallpaper/            the live wallpaper
   package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),
                       CatchUp.qml (turning to the present), sky.mjs (the astronomy),
-                      meteors.mjs (shooting stars), config.qml (the settings page)
+                      meteors.mjs (shooting stars), city.mjs (the city's hours), config.qml (the settings page)
+  city.py             the lights of the city, for paint.py: streets, windows, cars
   sky.frag            the shader of the picture; `build.py --shader` compiles both, and needs qt6-shader-baker
   clouds.frag         the shader of the clouds, which sky.frag lays over the stars
   paint.py            paints the land and its relief, the city, the clouds and the moon; build.py runs it
@@ -485,6 +496,7 @@ wallpaper/            the live wallpaper
   test/tst_weather.qml    reading reports, keeping them, and what lies on the ground
   test/tst_catchup.qml    the sky turning to the present, and stopping on the way
   test/check_meteors.mjs  shower directions and paths across different screens, run with node
+  test/check_city.mjs     the city's hours run smoothly round the clock, run with node
   test/check_sky.py   the astronomy against astropy; needs node and python3-astropy
 mockup/
   desktop-at-*.png    the spec, as pictures

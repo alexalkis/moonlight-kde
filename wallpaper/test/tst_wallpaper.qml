@@ -344,6 +344,43 @@ Item {
             }
         }
 
+        function test_cityLives() {
+            const originalTime = sky.now, originalAhead = sky.clockAhead
+            function city(hour) {
+                sky.now = Date.UTC(2026, 11, 24) + hour * 3600000
+                verify(waitForRendering(sky))
+                const image = grabImage(sky), light = []
+                for (let y = 450; y < 508; ++y)
+                    for (let x = 340; x < 640; ++x) {
+                        const px = Math.floor((x + .5) * sky.pixels), py = Math.floor((y + .5) * sky.pixels)
+                        light.push(image.red(px, py) + image.green(px, py) + image.blue(px, py))
+                    }
+                return light
+            }
+            const bright = light => light.filter(v => v > 330).length
+            try {
+                sky.clockAhead = 0
+                const evening = city(21.5), midnight = city(24.5), night = city(28), morning = city(31.5)
+                const counts = [evening, midnight, night, morning].map(bright)
+                console.log("bright points at 21:30, 0:30, 4:00, 7:30:", counts)
+                verify(counts[0] > counts[1] * 1.3 && counts[1] > counts[2] * 1.5, counts)
+                verify(counts[3] > counts[2] * 1.5, counts)
+                // One by one: what is lit at half past midnight was lit in the evening.
+                let lit = 0
+                for (let i = 0; i < evening.length; ++i) if (midnight[i] > evening[i] + 60) ++lit
+                verify(lit < 5, lit)
+                // And what goes dark leaves nothing behind: no window gives a little light for ever.
+                verify(night.filter((v, i) => v > midnight[i] + 25).length < 5)
+                // The clock is the city's, not ours.
+                sky.clockAhead = 7 * 3600000
+                verify(Math.abs(bright(city(21)) - counts[2]) < counts[2] * .4)
+            } finally {
+                sky.now = originalTime
+                sky.clockAhead = originalAhead
+                waitForRendering(sky)
+            }
+        }
+
         function test_layers() {
             const original = grabImage(sky)
             sky.lunarCorona = true

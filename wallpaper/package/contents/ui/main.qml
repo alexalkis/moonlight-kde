@@ -18,14 +18,16 @@ WallpaperItem {
     Reason { id: covered; source: "Covered.qml"; onLoaded: item.screen = Qt.binding(() => Qt.rect(root.Screen.virtualX, root.Screen.virtualY, root.Screen.width, root.Screen.height)) }
     Reason { id: locked; source: "Locked.qml" }
     Reason { id: battery; source: "OnBattery.qml" }
-    Loader { id: clock; active: !root.configuration.RealTime; source: "PlaceClock.qml"
+    Loader { id: clock; source: "PlaceClock.qml"
         onLoaded: item.zone = Qt.binding(() => root.configuration.Place) }
 
     CatchUp { id: shown; still: Kirigami.Units.longDuration <= 1 }
 
+    // How far the place's clock is ahead of UTC, in ms. The city goes to bed by it.
+    property real ahead: 0
     function moment() {
-        return Astro.moment(Date.now(), configuration.RealTime, configuration.Hour,
-                            clock.item ? clock.item.offset() : -new Date().getTimezoneOffset() * 60000)
+        ahead = clock.item ? clock.item.offset() : -new Date().getTimezoneOffset() * 60000
+        return Astro.moment(Date.now(), configuration.RealTime, configuration.Hour, ahead)
     }
     function tick() { shown.jump(moment()) }
 
@@ -61,6 +63,7 @@ WallpaperItem {
         function onValueChanged() { root.tick() }
     }
     Connections { target: clock; function onLoaded() { root.tick() } }
+    Connections { target: clock.item; function onChanged() { root.tick() } }
     Component.onCompleted: tick()
 
     Weather {
@@ -76,6 +79,7 @@ WallpaperItem {
         catchingUp: shown.gliding
         latitude: root.place.lat
         longitude: root.place.lon
+        clockAhead: root.ahead
         looking: root.configuration.Looking
         milkyWay: root.configuration.MilkyWay / 100
         planets: root.configuration.Planets

@@ -34,6 +34,7 @@ layout(std140, binding = 0) uniform buf {
     float eclipseBlood;     // 0 outside umbra, 1 at totality
     float cover, mist;      // reported cloud fraction and loss of visibility
     float wet, snowed;      // how much of either there is on the ground
+    float awake, risen, cars;   // of the city, from 0 to 1: city.mjs
 };
 layout(binding = 1) uniform sampler2D starMap;
 layout(binding = 2) uniform sampler2D milkyMap;
@@ -275,6 +276,21 @@ vec3 streak(vec2 m) {
     return shine;
 }
 
+// The city: its lamps, its windows and its cars, one above the other in the picture. Every window
+// has times of its own to go dark and to light up, from the number of its cell; see city.py.
+vec3 cityAt(vec2 m) {
+    float at = (m.y - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP);
+    if (at < .003 || at > .997) return vec3(0.0);
+    vec2 cell = vec2(0.0, floor((m.y - LAND_TOP) / 7.0));
+    cell.x = floor((m.x + 1920.0 - fract(cell.y * .618034) * 8.0) / 8.0);
+    vec2 late = vec2(awake, risen) * 1.04 - .02, own = vec2(hash(cell), hash(cell + 31.7));
+    vec2 on = 1.0 - smoothstep(late - .02, late + .02, own);         // some ten minutes to fade
+    float x = (m.x - landSpan.x) / landSpan.y, lod = max(0.0, -log2(unit));
+    return textureLod(lightsMap, vec2(x, at / 3.0), lod).rgb
+         + textureLod(lightsMap, vec2(x, (at + 1.0) / 3.0), lod).rgb * max(on.x, on.y)
+         + textureLod(lightsMap, vec2(x, (at + 2.0) / 3.0), lod).rgb * cars;
+}
+
 // The land answers the sky. Everything here is nothing on a dry night with a white moon.
 struct Ground {
     vec3 colour;        // alpha multiplied in, as in the picture of the land
@@ -511,7 +527,7 @@ void main() {
         if (pulse > 0.0) c += sheetLightning(m);
         // the city's glow, and the Acropolis's
         c += exp(-abs(m.y - HORIZON) / 120.0) * (0.55 + 0.45 * exp(-pow((m.x - 2700.0) / 1500.0, 2.0)))
-             * 0.34 * mix(0.35, 1.0, lights) * haze.rgb;
+             * 0.34 * mix(0.35, 1.0, lights * (.72 + .28 * max(awake, risen))) * haze.rgb;
         c += exp(-(pow((m.x - 3290.0) / 620.0, 2.0) + pow((m.y - 1550.0) / 230.0, 2.0))) * 0.15 * flood.rgb;
     }
     vec3 masks = landUv.y > 0.0 ? texture(silverMap, landUv).rgb : vec3(0.0);
@@ -525,13 +541,12 @@ void main() {
         land.rgb += candle(m, land.rgb);
     c = land.rgb + c * (1.0 - land.a);
     if (lights > 0.0 && m.y > LIGHTS_TOP && m.y < LIGHTS_FOOT)
-        c += texture(lightsMap, vec2(landUv.x, (m.y - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP))).rgb * lights * (1.0 - .25 * snowed);
+        c += cityAt(m) * lights * (1.0 - .25 * snowed);
     if (wet > 0.0 && lights > 0.0 && m.y > LIGHTS_TOP && m.y < LIGHTS_FOOT + 60.0) {
         // Wet streets draw the lamps out downwards.
         vec3 drawn = vec3(0.0);
         for (int i = 1; i < 12; ++i) {
-            float y = (m.y - float(i) * 3.4 - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP);
-            if (y > 0.0 && y < 1.0) drawn += textureLod(lightsMap, vec2(landUv.x, y), 0.0).rgb * exp(-float(i) / 5.0);
+            drawn += cityAt(m - vec2(0.0, float(i) * 3.4)) * exp(-float(i) / 5.0);
         }
         c += drawn * wet * .34 * lights * (1.0 - ground.near);
     }

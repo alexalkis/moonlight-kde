@@ -149,7 +149,7 @@ def live_wallpaper():
     # Painted, not committed, like the picture above.
     images, painter = os.path.join(ROOT, 'build', 'wallpaper', 'images'), os.path.join(source, 'paint.py')
     made = os.path.join(images, 'puff.png')          # the last one it writes
-    if not os.path.exists(made) or os.path.getmtime(made) < max(os.path.getmtime(f) for f in (painter, os.path.join(ROOT, 'palette.py'), os.path.join(ROOT, 'mockup', 'moon-map.jpg'))):
+    if not os.path.exists(made) or os.path.getmtime(made) < max(os.path.getmtime(f) for f in (painter, os.path.join(source, 'city.py'), os.path.join(ROOT, 'palette.py'), os.path.join(ROOT, 'mockup', 'moon-map.jpg'))):
         subprocess.run([sys.executable, painter, images], check=True)
     out = os.path.join(OUT, base, 'contents', 'images')
     shutil.copytree(images, out)

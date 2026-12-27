@@ -3,6 +3,7 @@ import "meteors.mjs" as Meteors
 import "sky.mjs" as Astro
 import "colours.mjs" as Colours
 import "weather.mjs" as Weather
+import "city.mjs" as City
 
 // The picture, for one moment and one place. It draws when something it shows changes and
 // at no other time. Nothing in here needs Plasma.
@@ -12,6 +13,7 @@ Item {
     property double now                 // ms since 1970, UTC
     property real latitude: 37.98
     property real longitude: 23.73
+    property real clockAhead: longitude * 240000    // of UTC, in ms: the city's hours; by the sun if nobody says
     property real looking: 90           // which way: 0 north, 90 east
     property real milkyWay: 0.22        // base strength, 0 to 1
     property bool planets: true
@@ -79,6 +81,7 @@ Item {
 
     readonly property var view: Astro.view(now, latitude, longitude, looking)
     readonly property var wanderers: planets ? Astro.planets(now) : null
+    readonly property var life: City.life(now, clockAhead)
     readonly property real age: Astro.moonAge(now)
     readonly property real illumination: Astro.moonLit(age)
     readonly property var eclipse: Astro.lunarEclipse(now)
@@ -306,6 +309,9 @@ Item {
         property real cover: sky.amount("cover")
         property real mist: sky.amount("haze")
         property real wet: sky.amount("wet")
+        property real awake: sky.life.awake
+        property real risen: sky.life.risen
+        property real cars: sky.life.cars
         property real snowed: sky.amount("snowed")
         property real planets: sky.planets ? 1 : 0
         property real lights: sky.cityLights ? 1 : 0
