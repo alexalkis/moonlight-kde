@@ -298,8 +298,15 @@ void main() {
         float b = degrees(asin(clamp(dot(dir, GAL_POLE), -1.0, 1.0)));
         if (milky > 0.0 && abs(b) < 31.0) {
             float l = fract(atan(dot(dir, cross(GAL_POLE, GAL_CENTRE)), dot(dir, GAL_CENTRE)) / 6.2831853 + 1.0);
-            vec2 uv = vec2(l * 1024.0 + 1.0, (b + 31.0) / 62.0 * 256.0 + 1.0) / vec2(1026.0, 258.0);
-            c += textureLod(milkyMap, uv, 0.0).r * milky * (1.22 - .57 * silver) * clamp(flat_.y * 2.2, 0.0, 1.0) * milkyColour.rgb;
+            vec2 uv = vec2(l * 4096.0 + 1.0, (b + 31.0) / 62.0 * 704.0 + 1.0) / vec2(4098.0, 706.0);
+            float glow = textureLod(milkyMap, uv, 0.0).r;
+            // Old, yellow stars about the centre, young blue ones along the arms, and dust that
+            // reddens what shines through it.
+            float away = (l - step(.5, l)) * 360.0;
+            float old = exp(-pow(away / 34.0, 2.0) - pow(b / 13.0, 2.0));
+            vec3 tint = mix(milkyColour.rgb, mix(warm.rgb, nebulaColour.rgb, .30 * (1.0 - glow)), old * .80);
+            tint = mix(tint, vec3(1.0, .95, .90), .30 * glow);
+            c += glow * milky * (1.22 - .57 * silver) * clamp(flat_.y * 2.2, 0.0, 1.0) * tint;
         }
         if (milky > 0.0 && v.y > 0.0) {
             c += deepSky(dir) * milky * (1.22 - .57 * silver) * clamp(asin(v.y) * 5.0, 0.1, 1.0);

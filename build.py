@@ -153,7 +153,7 @@ def live_wallpaper():
         subprocess.run([sys.executable, painter, images], check=True)
     out = os.path.join(OUT, base, 'contents', 'images')
     shutil.copytree(images, out)
-    for f in ('stars.png', 'figures.png'):
+    for f in ('stars.png', 'figures.png', 'milky.png'):
         shutil.copy(os.path.join(source, 'data', f), out)
     shutil.copy(os.path.join(ROOT, 'mockup', 'wallpaper.jpg'), os.path.join(out, 'still.jpg'))
 

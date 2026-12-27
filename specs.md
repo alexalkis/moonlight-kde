@@ -262,6 +262,11 @@ and 81 constellation figures.
   objects sit in their true places — the Orion Nebula, Pleiades, Andromeda Galaxy, Lagoon and Carina
   nebulae, the Large and Small Magellanic Clouds, Omega Centauri, 47 Tucanae, the Beehive and the
   Perseus Double Cluster — and follow the Milky Way slider and moonlight washout.
+  The Milky Way itself is the real one, with its dust: the Great Rift, the Pipe Nebula, the bright cloud in
+  Sagittarius. It is NASA's Deep Star Maps of 2012, with the stars taken out; `make_milky.py` says how. Only
+  the brightness is theirs, because the colours have the survey's plates in them, as squares. Ours are from
+  the palette, warm about the centre and blue along the arms. The centre is lifted a little: the
+  catalogue misses stars in the crowd there.
   The slider defaults to 22%. At 80% lunar illumination or higher, the strength drops
   to 12% by default. As Earth's umbra covers 0%, 25%, 50%, 80% and 100% of the Moon,
   strength rises through 12%, 22%, 32%, 45% and 62%, interpolating linearly between
@@ -423,7 +428,10 @@ The theme has no settings program of its own.
 - **The horizon** may be too purple. It could go bluer and colder.
 - **The name.** Moonlight is also a well-known game-streaming program. We know, and like the name
   anyway. Search the KDE Store for it before a release.
-- **The licence.**
+- **The licence.** What it must allow for: NASA's pictures (the moon, the Milky Way) are generally not under
+  copyright in the United States; NASA asks to be named and not to seem to endorse. The credits are in
+  `wallpaper/package/contents/credits.txt`. NASA's newer star map of 2020 is not used, because
+  its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 IGO).
 
 ## 8. Files
 
@@ -454,7 +462,8 @@ wallpaper/            the live wallpaper
   clouds.frag         the shader of the clouds, which sky.frag lays over the stars
   paint.py            paints the land, the city, the clouds and the moon; build.py runs it
   make_data.py        made data/stars.png and data/figures.png from the Yale catalogue, once
-  data/               those two and the compiled shaders, committed
+  make_milky.py       made data/milky.png from NASA's star map, once; needs scipy
+  data/               those three and the compiled shaders, committed
   test/tst_wallpaper.qml  candle timing, screen crops and optional layers in the built wallpaper
   test/tst_catchup.qml    the sky turning to the present, and stopping on the way
   test/check_meteors.mjs  shower directions and paths across different screens, run with node

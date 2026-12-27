@@ -1,6 +1,5 @@
 """Paints the parts of the wallpaper that stay put: the hills, the city, the Acropolis,
-the chapel and the cypresses, the moon's face, and what the Milky Way and the clouds are
-made of. build.py runs it. It comes out the same every time.
+the chapel and the cypresses, the moon's face, and what the clouds are made of. build.py runs it. It comes out the same every time.
 
 It is mockup/wallpaper.py without its sky, in layers, and wider: the mock-up is 3840x2160
 and is the middle of a canvas twice as wide, for screens that are wider than 16:9. All
@@ -346,21 +345,6 @@ def grey(a, path):
     Image.fromarray((a.clip(0, 1) * 255 + .5).astype(np.uint8)).convert('RGB').save(path)
 
 
-def milky_way(out):
-    """How bright it is, by galactic longitude and by latitude from -31 to 31. The shape is
-    Mpalitsa's (nightsky.cpp): bright towards the centre in Sagittarius and in Cygnus, split
-    by the Great Rift, and faint on Orion's side. The clouds in it are only noise."""
-    l, b = np.meshgrid((np.arange(1024) + .5) / 1024 * 360, (np.arange(256) + .5) / 256 * 62 - 31)
-    away = lambda d: (l - d + 180) % 360 - 180
-    width = 7.2 + 4.8 * np.exp(-away(0)**2 / (2 * 32**2))
-    core = .36 + .64 * (.5 + .5 * np.cos(np.radians(l)))**1.5
-    d = np.exp(-b * b / (2 * width * width)) * np.minimum(1.15, core + .28 * np.exp(-away(76)**2 / 648) + .22 * np.exp(-away(285)**2 / 800))
-    rift = np.exp(-((away(0) - 36) / 44)**4) * np.exp(-((b - (1.2 + .9 * np.sin((away(0) - 10) * .05))) / 2.7)**2)
-    d *= 1 - .58 * rift * ((away(0) > -25) & (away(0) < 95))
-    d *= np.clip((wrapped(256, 1024, 2, 12, 6, .6, 5, False) - .28) * 2.3, 0, 1.3) * np.clip((30.5 - abs(b)) / 6, 0, 1)
-    grey(d, os.path.join(out, 'milky.png'))
-
-
 def clouds(out):
     """One seamless texture. Red says where there is cloud at all, green the swept ice fibres,
     blue their fine, bright edges. Warp the fibres before resampling, once at build time."""
@@ -413,7 +397,7 @@ def puff(out):
 
 def paint(out):
     os.makedirs(out, exist_ok=True)
-    land(out); moon(out); milky_way(out)
+    land(out); moon(out)
     clouds(out); puff(out)
 
 
