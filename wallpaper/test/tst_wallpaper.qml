@@ -237,6 +237,46 @@ Item {
             }
         }
 
+        function test_nothingShinesThroughFarClouds() {
+            // Low clouds go into the haze, but what is beyond them must not come through.
+            const originalTime = sky.now, originalMilky = sky.milkyWay, originalLooking = sky.looking
+            function difference(cover) {
+                sky.observation = {cover, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
+                sky.blend = 1
+                sky.milkyWay = 0
+                verify(waitForRendering(sky))
+                const without = grabImage(sky)
+                sky.milkyWay = 1
+                verify(waitForRendering(sky))
+                const with_ = grabImage(sky)
+                let most = 0
+                for (let y = 310; y < 385; y += 3)
+                    for (let x = 400; x < 680; x += 4) {
+                        const px = Math.floor(x * sky.pixels), py = Math.floor(y * sky.pixels)
+                        most = Math.max(most, Math.abs(with_.blue(px, py) - without.blue(px, py)))
+                    }
+                return most
+            }
+            try {
+                sky.now = Date.UTC(2027, 7, 2, 20)
+                sky.looking = 180
+                sky.liveWeather = true
+                sky.moving = false
+                const open = difference(0), overcast = difference(1)
+                console.log("Milky Way low in the south: open sky", open, "overcast", overcast)
+                verify(open > 40)
+                verify(overcast < 6)
+            } finally {
+                sky.liveWeather = false
+                sky.observation = null
+                sky.moving = true
+                sky.looking = originalLooking
+                sky.milkyWay = originalMilky
+                sky.now = originalTime
+                waitForRendering(sky)
+            }
+        }
+
         function test_layers() {
             const original = grabImage(sky)
             sky.lunarCorona = true

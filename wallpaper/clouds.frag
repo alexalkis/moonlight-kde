@@ -1,7 +1,8 @@
 #version 440
 // The clouds on their own, smaller than the screen: a layer with thickness, a little way up,
 // seen from the hill and lit by the moon. Out: their light, and how much sky they hide.
-// Sky.qml sets it up, sky.frag lays it over the stars; `build.py --shader` compiles it.
+// Sky.qml sets it up, sky.frag lays it over the stars and lets it go into the haze far away;
+// `build.py --shader` compiles it.
 //
 // The foot of the clouds is one unit above the hill, and all lengths are in that unit. The
 // view is sky.frag's: x to the right, y up, z ahead.
@@ -87,7 +88,7 @@ void main() {
     float scatter = .020 * lobe(c, .80) + .27 * lobe(c, .38) + .30;
     float thick = mix(34.0, 11.0 + 13.0 * wet, smoothstep(.45, .95, cover));
     vec3 moonshine = mix(halo.rgb, eclipseColour.rgb, .72 * eclipseBlood) * moonLight * (1.0 - .55 * eclipseBlood);
-    float T = 1.0, reach = 0.0; vec3 light = vec3(0.0);
+    float T = 1.0; vec3 light = vec3(0.0);
     for (int i = 0; i < STEPS; ++i) {
         float t = t0 + (float(i) + grain) * dt;
         vec3 p = v * t;
@@ -100,14 +101,10 @@ void main() {
             lit += haze.rgb * lights * .10 * (1.0 - h) * (1.0 - h) * smoothstep(2.5, 9.0, t);
             lit /= 1.0 + .30 * max(lit.r, max(lit.g, lit.b));      // silver, never white
             float hides = 1.0 - exp(-d * min(dt, .09) * thick);
-            light += T * hides * lit; reach += T * hides * t;
+            light += T * hides * lit;
             T *= 1.0 - hides;
             if (T < .012) { T = 0.0; break; }
         }
     }
-    float a = 1.0 - T;
-    // Far away it goes into the haze over the horizon.
-    float far = a > 0.0 ? exp(-max(reach / a - 3.0, 0.0) / 9.0) : 1.0;
-    far *= smoothstep(.035, .13, v.y);
-    fragColor = vec4(light, a) * far;
+    fragColor = vec4(light, 1.0 - T);
 }

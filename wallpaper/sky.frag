@@ -184,6 +184,11 @@ vec2 cirrus(vec2 m) {
 // The clouds of clouds.frag, already lit: their light, and how much they hide.
 vec4 bankAt(vec2 m) { return texture(puffs, (m - origin) * unit / size); }
 
+// How much of a cloud is left to see through the haze, by how high above the horizon it is.
+float nearness(float up) {
+    return exp(-max(1.12 / max(up, .01) - 3.0, 0.0) / 9.0) * smoothstep(.035, .13, up);
+}
+
 // Sample the same layers that obscure the lunar disc. Scattered glow
 // brightens the clouds but cannot cast a sharp edge on the landscape.
 float transmission(vec2 m) {
@@ -295,6 +300,7 @@ void main() {
         c = skyColour(clamp(m.y / HORIZON, 0.0, 1.0));
 
         c *= .90 + .14 * silver;
+        vec3 air = c;
         float b = degrees(asin(clamp(dot(dir, GAL_POLE), -1.0, 1.0)));
         if (milky > 0.0 && abs(b) < 31.0) {
             float l = fract(atan(dot(dir, cross(GAL_POLE, GAL_CENTRE)), dot(dir, GAL_CENTRE)) / 6.2831853 + 1.0);
@@ -312,6 +318,7 @@ void main() {
             c += deepSky(dir) * milky * (1.22 - .57 * silver) * clamp(asin(v.y) * 5.0, 0.1, 1.0);
         }
         vec3 behindMoon = c;
+        vec3 points = c - air;      // what shines from beyond the clouds, apart from the moon
 
         vec2 off = m - moonAt;
         float r = length(off);
@@ -349,8 +356,10 @@ void main() {
                 }
                 lit += line * figures * figure.rgb;
             }
-            c += lit * low;
-            if (flight < 1.0) c += streak(m);
+            lit *= low;
+            if (flight < 1.0) lit += streak(m);
+            c += lit;
+            points += lit;
         }
 
         vec3 haloTint = mix(halo.rgb, eclipseColour.rgb, 0.72 * eclipseBlood);
@@ -410,6 +419,7 @@ void main() {
 
         if (clouds > 0.0) {
             vec2 ice = cirrus(m);
+            points *= 1.0 - .64 * ice.x;
             float scattering = exp(-r / 430.0);
             c = c * (1.0 - .64 * ice.x) + (.155 * ice.x + .082 * ice.y)
               * moonLight * (1.0 + 2.45 * scattering) * haloTint;
@@ -425,7 +435,8 @@ void main() {
                     float lamp = phaseLight * (1.0 - eclipseBlood) * exp(-pow(r / (MOON * 1.12), 2.0)) * bank.a * smoothstep(0.0, .22, through);
                     behind += mix(halo.rgb, vec3(1.0, .96, .84), .55) * lamp * .42;
                 }
-                c = behind + bank.rgb;
+                // A far cloud takes the colour of the haze, but what is behind it stays hidden.
+                c = mix(c - points * bank.a, behind + bank.rgb, nearness(v.y));
             }
         }
         if (pulse > 0.0) c += sheetLightning(m);
