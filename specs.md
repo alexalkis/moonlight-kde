@@ -348,6 +348,11 @@ and 81 constellation figures.
   and on battery. It is put right the moment it is uncovered or unlocked, on battery too. KWin asks a
   covered wallpaper for frames all the same, so it finds out by itself, from Plasma's own QML modules.
   If one of those is missing, that reason to stop is lost and the rest works.
+- **A screen that is off needs no check of its own.** The wallpaper is not told and its timers go on, but it is hardly
+  asked for frames any more. Measured for a minute each with the desktop in view, at 3840x2160 on an RTX 3080 under
+  Wayland (KWin 6.6.7): the whole of plasmashell took 1.63 ms of processor time a second with the screen on and 0.46
+  with it off, about 0.05% of a core, and its drawing thread woke 7.1 times a second and then 0.1. The live weather
+  is not paused by it.
 - **It plays.** The desktop's right-click menu has three entries. *Play the Night* runs the next 24 hours in 30
   seconds, from the picture that is there. *Show the Next Eclipse* finds the next total eclipse of the moon that the
   chosen place sees at its deepest, and plays its four and a half hours in 15 seconds. *Show the Geminids* or *the
