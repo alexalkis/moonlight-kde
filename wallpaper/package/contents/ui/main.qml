@@ -8,6 +8,7 @@ import "sky.mjs" as Astro
 import "meteors.mjs" as Meteors
 import "places.mjs" as Places
 import "seen.mjs" as Seen
+import "weather.mjs" as Reports
 
 WallpaperItem {
     id: root
@@ -89,7 +90,13 @@ WallpaperItem {
     // The right-click menu of the desktop. What is playing can be stopped there.
     Show { id: show; onOver: root.finish() }
     readonly property bool hidden: covered.on || locked.on
-    onHiddenChanged: if (hidden) { dissolve.drop(); show.stop(); fresh = true }
+    onHiddenChanged: {
+        if (!hidden) return
+        dissolve.drop()
+        show.stop()
+        observation = weather.report    // if that was on its way in
+        fresh = true
+    }
     // Just come into view: nobody has seen the weather change, so it need not fade.
     property bool fresh: true
     Timer { interval: 3000; running: root.fresh && !root.resting; onTriggered: root.fresh = false }
@@ -143,6 +150,15 @@ WallpaperItem {
         place: root.place
         apiKey: root.configuration.LiveWeather ? root.configuration.WeatherKey : ""
         paused: root.resting
+        onReportChanged: root.changeWeather()
+    }
+    // New weather, as the picture has it: it dissolves in, and the sky is drawn once for that.
+    // During a show the picture has no live weather, and the end of the show dissolves anyway.
+    property var observation: null
+    function changeWeather() {
+        const put = () => { observation = weather.report }
+        if (fresh || resting || show.on || shown.still || !weather.available || Reports.same(observation, weather.report)) put()
+        else dissolve.into(put, 3000)
     }
 
     Sky {
@@ -160,10 +176,8 @@ WallpaperItem {
         cityLights: root.configuration.CityLights
         clouds: root.configuration.Clouds
         liveWeather: weather.available
-        observation: weather.report
+        observation: root.observation
         moving: live
-        resting: root.resting
-        fresh: root.fresh
         lunarHalo: root.configuration.LunarHalo
         lunarCorona: root.configuration.LunarCorona
         vegetation: root.configuration.ForegroundVegetation

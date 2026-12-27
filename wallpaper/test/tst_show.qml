@@ -20,8 +20,10 @@ Item {
         catchingUp: show.on
         shootingStars: true
         liveWeather: true
-        observation: overcast
+        observation: stage.weather
     }
+    property var weather: overcast
+    readonly property var clear: ({ cover: 0, haze: 0, speed: 5, direction: 90, rain: 0, snow: 0, storm: false })
     readonly property var overcast: ({ cover: 1, haze: .3, speed: 5, direction: 90, rain: .6, snow: 0, storm: false, wet: 1 })
     Wallpaper.Dissolve { id: dissolve; anchors.fill: parent; picture: sky }
     SignalSpy { id: over; target: show; signalName: "over" }
@@ -64,7 +66,6 @@ Item {
             compare(sky.amount("rain"), 0)
             verify(sky.amount("cover") !== today)
             show.stop()
-            compare(sky.blend, 1)               // back at once, not in a minute
             compare(sky.amount("cover"), today)
             verify(sky.amount("rain") > 0)
         }
@@ -95,6 +96,31 @@ Item {
             wait(700)
             compare(changed, 1)
             verify(!dissolve.visible)
+        }
+        // The clouds change by one smooth fade: each frame a little nearer, and no steps.
+        function test_newWeather() {
+            const spot = image => { let sum = 0; for (let x = 20; x < 620; x += 40) for (let y = 20; y < 150; y += 26) sum += image.blue(x, y); return sum / 75 }
+            wait(100)
+            const before = spot(grabImage(stage))
+            let after = 0
+            dissolve.into(() => stage.weather = stage.clear, 1500)
+            const way = []
+            while (dissolve.visible) { way.push(spot(grabImage(stage))); wait(1) }
+            after = spot(grabImage(stage))
+            stage.weather = stage.overcast
+            const all = Math.abs(after - before)
+            verify(all > 3, "the clouds make no difference here: " + before + ", " + after)
+            verify(way.length > 15, way.length + " frames")
+            for (let i = 1; i < way.length; ++i)
+                verify(Math.abs(way[i] - way[i - 1]) < .25 * all, "a jump of " + (way[i] - way[i - 1]) + " of " + all)
+        }
+        // New weather comes in just as somebody starts a show: neither is lost.
+        function test_dissolveBoth() {
+            const done = []
+            dissolve.into(() => done.push("weather"), 300)
+            dissolve.into(() => done.push("show"))
+            tryVerify(() => !dissolve.visible, 3000)
+            compare(done, ["weather", "show"])
         }
     }
 }

@@ -24,48 +24,16 @@ Item {
     property bool liveWeather: false
     property var observation: null
     property bool moving: true
-    property bool resting: false
-    property bool fresh: false          // just come into view: new weather is there at once
     property bool catchingUp: false     // turning quickly from an earlier moment to now
     // What is being played, if anything: night, eclipse or shower. It has the usual clouds,
     // where the clock puts them: today's weather might hide it, and is not that night's.
     property string show: ""
-    property string lastShow: ""
     readonly property var targetWeather: liveWeather && observation && !show
                                          ? Weather.target(observation, looking) : Weather.manual
-    property var priorWeather: null
-    property real blend: 1
-    property double blendStart: 0
     property real windOffset: 0
     readonly property real blown: show ? 0 : windOffset
     function amount(field) {
-        if (!clouds && (field === "clouds" || field === "cover")) return 0
-        return blend === 1 ? targetWeather[field]
-                           : priorWeather[field] * (1 - blend) + targetWeather[field] * blend
-    }
-    // Sample a minute-long dissolve without running the entire sky at screen refresh rate.
-    property var lastWeather: null
-    // Switching off must also finish a fade already returning to manual weather.
-    onLiveWeatherChanged: if (!liveWeather) blend = 1
-    onTargetWeatherChanged: {
-        if (show !== lastShow || fresh) blend = 1       // the picture dissolves already, or nobody saw the old
-        else if (liveWeather && lastWeather) {
-            const previous = {}
-            for (const field of ["clouds", "cover", "haze", "drift", "rain", "snow", "wet", "snowed"])
-                previous[field] = blend === 1 ? lastWeather[field]
-                    : priorWeather[field] * (1 - blend) + lastWeather[field] * blend
-            priorWeather = previous
-            blendStart = Date.now()
-            blend = 0
-        }
-        lastWeather = targetWeather
-        lastShow = show
-    }
-    Timer {
-        running: sky.blend < 1 && !sky.resting
-        repeat: true
-        interval: 2000
-        onTriggered: sky.blend = Math.min(1, Math.max(0, (Date.now() - sky.blendStart) / 60000))
+        return !clouds && (field === "clouds" || field === "cover") ? 0 : targetWeather[field]
     }
     property bool shootingStars: false
     property bool lunarHalo: false
@@ -148,7 +116,7 @@ Item {
         if (catchingUp || elapsed <= 0 || elapsed > 15) return
         // Integrate the difference from the usual drift. A new wind must not
         // multiply the Unix timestamp and teleport the cloud pattern.
-        if (moving && liveWeather && (observation || blend < 1))
+        if (moving && liveWeather && observation)
             windOffset = (windOffset + elapsed * (amount("drift") - 1)) % 30100000
         if (chapelVisible && !candleStep) {
             candleWait -= elapsed

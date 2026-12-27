@@ -400,8 +400,9 @@ and 81 constellation figures.
   is kept with the last observation, so snow is still there after a frosty day with the computer off. What fell
   while it was off is not known, nor what lay there before the first report. The rates are
   rules of thumb.
-  Automatic changes to cloud cover, wind, visibility, rain, snow and the ground fade over a minute, in
-  steps of two seconds; in the first three seconds in view they are there at once, as nobody saw what was before.
+  Automatic changes to cloud cover, wind, visibility, rain, snow and the ground dissolve in, in
+  three seconds, for which the sky is drawn once. It used to be a minute, in steps of two seconds, and they could be seen.
+  In the first three seconds in view they are there at once, as nobody saw what was before.
   A rejected key or an observation reaching three hours old triggers a fade back to
   manual settings. A failed request uses the last observation for that city until then. Observations
   are cached without keys under `$XDG_CACHE_HOME/moonlight/weather.ini` (normally

@@ -84,13 +84,11 @@ Item {
             for (const field of ["rain", "snow"]) {
                 const report = {cover: 0, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
                 sky.observation = report
-                sky.blend = 1
                 wait(60)
                 const clear = grabImage(sky)
                 const wet = Object.assign({}, report)
                 wet[field] = .8
                 sky.observation = wet
-                sky.blend = 1
                 wait(60)
                 verify(!clear.equals(grabImage(sky)), field)
             }
@@ -109,31 +107,15 @@ Item {
             sky.distantLightning = true
             verify(sky.storm)
             sky.distantLightning = false
-            compare(sky.blend, 0)
-            sky.blend = .5
-            fuzzyCompare(sky.amount("cover"), .675, .0001)      // from the .35 it has by itself
-            sky.blend = 1
+            compare(sky.amount("cover"), 1)
             verify(waitForRendering(sky))
             verify(!original.equals(grabImage(sky)))
             sky.observation = null
             verify(!sky.storm)
-            compare(sky.amount("cover"), 1)
+            compare(sky.amount("cover"), .35)                   // what it has by itself
             sky.liveWeather = false
-            compare(sky.blend, 1)
             verify(waitForRendering(sky))
             verify(original.equals(grabImage(sky)))
-        }
-        function test_weatherNobodySaw() {
-            sky.liveWeather = true
-            sky.fresh = true
-            sky.observation = {cover: 1, haze: 0, speed: 5, direction: 0, rain: 0, snow: 0, storm: false}
-            compare(sky.blend, 1)
-            compare(sky.amount("cover"), 1)
-            sky.fresh = false
-            sky.observation = Object.assign({}, sky.observation, {cover: .5})
-            compare(sky.blend, 0)               // this one they do see
-            sky.liveWeather = false
-            sky.observation = null
         }
 
         function test_weatherSwitches() {
@@ -145,31 +127,25 @@ Item {
             sky.clouds = true
             sky.liveWeather = true
             sky.observation = {cover: .4, haze: 0, speed: 4, direction: 0, rain: 0, snow: 0, storm: false}
-            sky.blend = 1
             sky.distantLightning = true
             verify(!sky.storm)
             sky.observation = Object.assign({}, sky.observation, {cover: 1, storm: true})
-            compare(sky.blend, 0)
-            sky.blend = .5
             verify(sky.storm)
             sky.clouds = false
             sky.distantLightning = false
             verify(!sky.storm)
-            compare(sky.blend, .5)
             compare(sky.amount("cover"), 0)
             compare(sky.amount("clouds"), 0)
             verify(waitForRendering(sky))
             verify(clear.equals(grabImage(sky)))
             sky.clouds = true
-            compare(sky.amount("cover"), .7)
-            sky.blend = 1
+            compare(sky.amount("cover"), 1)
             verify(waitForRendering(sky))
             verify(!clear.equals(grabImage(sky)))
 
             // The feed may still hold its last report until the next event loop.
             sky.liveWeather = false
             sky.clouds = false
-            compare(sky.blend, 1)
             verify(waitForRendering(sky))
             verify(clear.equals(grabImage(sky)))
             sky.observation = null
@@ -186,7 +162,6 @@ Item {
             function render(hour, cover) {
                 sky.now = Date.UTC(2026, 11, 24, hour)
                 sky.observation = {cover, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
-                sky.blend = 1
                 verify(waitForRendering(sky))
                 return grabImage(sky)
             }
@@ -256,7 +231,6 @@ Item {
             const originalTime = sky.now, originalMilky = sky.milkyWay, originalLooking = sky.looking
             function difference(cover) {
                 sky.observation = {cover, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
-                sky.blend = 1
                 sky.milkyWay = 0
                 verify(waitForRendering(sky))
                 const without = grabImage(sky)
@@ -297,7 +271,6 @@ Item {
             const calm = {cover: 0, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
             function render(more) {
                 sky.observation = Object.assign({}, calm, more)
-                sky.blend = 1
                 verify(waitForRendering(sky))
                 return grabImage(sky)
             }

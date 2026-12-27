@@ -3,7 +3,7 @@
 import QtQuick
 
 // Lies over a picture. `into` keeps what it looks like, changes it, and lets the old fade
-// away. Between times it holds no copy.
+// away. Between times it holds no copy. Called again before that, it does both changes.
 ShaderEffectSource {
     id: root
     property Item picture
@@ -11,9 +11,11 @@ ShaderEffectSource {
     live: false
     visible: sourceItem !== null
 
-    function into(what) {
+    function into(what, ms = 900) {
+        const before = change
         fade.stop()
-        change = what
+        fade.duration = ms
+        change = before ? () => { before(); what() } : what
         opacity = 1
         sourceItem = picture
         scheduleUpdate()
@@ -42,7 +44,6 @@ ShaderEffectSource {
         property: "opacity"
         from: 1
         to: 0
-        duration: 900
         easing.type: Easing.InOutQuad
         onFinished: root.sourceItem = null
     }

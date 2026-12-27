@@ -22,6 +22,13 @@ Item {
                     visibility: 3500, rain: {"1h": 2}, wind: {speed: 8, deg: 90}}
         }
 
+        function test_same() {
+            const report = Weather.read(sample(), Date.now())
+            verify(Weather.same(null, null) && !Weather.same(null, report) && !Weather.same(report, null))
+            verify(Weather.same(report, Object.assign({}, report, {time: report.time + 900000, wet: 0})))
+            verify(!Weather.same(report, Object.assign({}, report, {cover: .2})))
+            verify(!Weather.same(report, Object.assign({}, report, {depth: 1})))
+        }
         function test_conditions() {
             const now = Date.now()
             const data = sample()

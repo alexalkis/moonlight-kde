@@ -41,6 +41,12 @@ export function ground(report, before) {
     return Object.assign({}, report, { wet: clamp(wet), depth: Math.min(60, depth) })
 }
 
+// Whether two reports, or none, give the same picture.
+export function same(a, b) {
+    return a === b || Boolean(a && b) && ["cover", "haze", "speed", "direction", "rain", "snow", "storm", "wet", "depth"]
+        .every(k => (a[k] || 0) === (b[k] || 0))
+}
+
 // Retain only fields that affect the picture. Rates in mm/h can be missing
 // even when the condition code reports precipitation.
 export function read(data, now) {
