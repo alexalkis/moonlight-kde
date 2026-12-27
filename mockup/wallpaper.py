@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Paints Moonlight's wallpaper, Athens. The stars are the real ones (Yale catalogue,
-from ../../mpalitsa) facing east over Athens, 2026-12-24 21:00 local. The moon is
+from stars.inc) facing east over Athens, 2026-12-24 21:00 local. The moon is
 in tonight's phase but placed by hand: it is the light source of the whole theme."""
 import re, os
 import numpy as np
@@ -52,7 +52,7 @@ def splat(x, y, r, col, a):
 for _ in range(5200):
     x, y = rng.random()*W, rng.random()**1.3*HOR
     splat(x, y, .8, np.array([.8, .86, 1]), rng.random()**3*.34*(1 - y/HOR*.7))
-src = open(os.path.join(HERE, '../../mpalitsa/src/gfx/stars.inc')).read()
+src = open(os.path.join(HERE, 'stars.inc')).read()
 for m in re.finditer(r'\{(-?[\d.]+)f, (-?[\d.]+)f, (-?[\d.]+)f, (-?[\d.]+)f,', src):
     sra, sdec, mag, bv = map(float, m.groups()); sra, sdec = np.radians(sra), np.radians(sdec)
     h = LST - sra

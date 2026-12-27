@@ -97,8 +97,8 @@ chapel and cypresses on the near hill. `mockup/wallpaper.py` paints it, and it c
 every time. That picture is still installed, as an ordinary wallpaper. The live one (§6, step 5) is
 the same view with the sky moving.
 
-- **The stars are real**, from the Yale catalogue that Mpalitsa already has
-  (`../mpalitsa/src/gfx/stars.inc`). Orion is rising on its side and Sirius is over the Acropolis.
+- **The stars are real**, from the Yale catalogue
+  (`mockup/stars.inc`, a copy of Mpalitsa's table, so that Moonlight builds on its own). Orion is rising on its side and Sirius is over the Acropolis.
 - **The moon has its real face**, from NASA's lunar map (LRO, public domain,
   [svs.gsfc.nasa.gov/4720](https://svs.gsfc.nasa.gov/4720)), and leans the way it does at that hour.
   Its place is not real: it has to be where the light comes from (§2).
@@ -525,7 +525,8 @@ wallpaper/            the live wallpaper
 mockup/
   desktop-at-*.png    the spec, as pictures
   build_mockup.py     draws them, as two web pages
-  wallpaper.py        paints the wallpaper; needs numpy, Pillow and ../mpalitsa
+  wallpaper.py        paints the wallpaper; needs numpy and Pillow
+  stars.inc           the stars it paints, copied from Mpalitsa
   moon-map.jpg        NASA's map of the moon
 ```
 
