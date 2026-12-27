@@ -19,6 +19,8 @@ Kirigami.FormLayout {
     property alias cfg_RealTime: realTime.checked
     property int cfg_Hour
     property int cfg_MilkyWay
+    property alias cfg_LiveWeather: liveWeather.checked
+    property alias cfg_WeatherKey: keyField.text
     property alias cfg_Planets: planets.checked
     property alias cfg_CityLights: cityLights.checked
     property alias cfg_Clouds: clouds.checked
@@ -34,6 +36,8 @@ Kirigami.FormLayout {
     property bool cfg_RealTimeDefault
     property int cfg_HourDefault
     property int cfg_MilkyWayDefault
+    property bool cfg_LiveWeatherDefault
+    property string cfg_WeatherKeyDefault
     property bool cfg_PlanetsDefault
     property bool cfg_CityLightsDefault
     property bool cfg_CloudsDefault
@@ -151,6 +155,49 @@ Kirigami.FormLayout {
         value: root.cfg_MilkyWay
         onMoved: root.cfg_MilkyWay = Math.round(value)
         Accessible.name: i18n("How strong the Milky Way is")
+    }
+
+    QQC2.CheckBox {
+        id: liveWeather
+        Kirigami.FormData.label: i18n("Live weather:")
+        text: i18n("Use OpenWeatherMap for the selected city")
+    }
+
+    Weather {
+        id: check
+        automatic: false
+        place: Places.find(root.cfg_Place)
+        apiKey: liveWeather.checked ? keyField.text : ""
+    }
+    RowLayout {
+        visible: liveWeather.checked
+        Kirigami.FormData.label: i18n("API key:")
+        Kirigami.FormData.buddyFor: keyField
+        QQC2.TextField {
+            id: keyField
+            Layout.preferredWidth: place.width
+            echoMode: TextInput.Password
+            placeholderText: i18n("OpenWeatherMap key")
+        }
+        QQC2.Button {
+            text: i18n("Check key")
+            enabled: check.available && !check.pending
+            onClicked: check.refresh()
+        }
+    }
+    QQC2.Label {
+        visible: liveWeather.checked
+        Layout.preferredWidth: place.width + Kirigami.Units.gridUnit * 5
+        wrapMode: Text.WordWrap
+        color: check.status === "rejected" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+        text: {
+            if (!check.available) return i18n("Without a key, manual settings apply. Plasma saves the key locally in plain text.")
+            if (check.status === "rejected") return i18n("OpenWeatherMap rejected the key. Check that it is active. Manual settings apply.")
+            if (check.status === "checking") return i18n("Checking with OpenWeatherMap…")
+            if (check.status === "offline") return i18n("Weather unavailable. A recent observation or manual settings will be used.")
+            return (check.status === "ok" ? i18n("Key accepted. ") : "")
+                + i18n("Plasma stores the key in plain text. Enable Clouds and Distant lightning below to show them when conditions match.")
+        }
     }
 
     GridLayout {

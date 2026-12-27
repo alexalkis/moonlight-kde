@@ -32,6 +32,7 @@ layout(std140, binding = 0) uniform buf {
     float corona, foliage, flame, seed;
     vec4 eclipseShadow;     // center xy and umbra/penumbra radii, in lunar radii
     float eclipseBlood;     // 0 outside umbra, 1 at totality
+    float cover, mist;      // reported cloud fraction and loss of visibility
 };
 layout(binding = 1) uniform sampler2D starMap;
 layout(binding = 2) uniform sampler2D milkyMap;
@@ -179,6 +180,31 @@ vec2 cirrus(vec2 m) {
     return cloudAt(uv).gb * (1.0 - smoothstep(770.0, 1430.0, m.y)) * clouds;
 }
 
+vec2 bankUV(vec2 m) {
+    return vec2(m.x / 3840.0 * .55 + drift, m.y / 2160.0 * 1.1);
+}
+
+float lowOpacity(vec2 m, float low) {
+    return .18 * clamp((low - .50) * 3.2, 0.0, 1.0)
+         * exp(-pow((m.y - 1180.0) / 330.0, 2.0)) * clouds;
+}
+
+float deckOpacity(float bank) {
+    float density = smoothstep(.34, .66, bank + .72 * (cover - .5));
+    return density * smoothstep(0.0, .28, cover) * (.70 + .29 * cover);
+}
+
+// Sample the same layers that obscure the lunar disc. Scattered glow
+// brightens the clouds but cannot cast a sharp edge on the landscape.
+float transmission(vec2 m) {
+    vec2 uv = bankUV(m);
+    float low = cloudAt(uv).r;
+    float light = (1.0 - .64 * cirrus(m).x) * (1.0 - lowOpacity(m, low));
+    if (cover > 0.0)
+        light *= 1.0 - deckOpacity(.72 * low + .28 * cloudAt(uv * 3.0).r);
+    return light;
+}
+
 // A narrow warm inner edge fading out into a broad band of blue ice.
 // The radius leaves the entire ring visible around the oversized moon.
 vec3 iceRing(float r, float veil) {
@@ -222,7 +248,7 @@ vec3 sheetLightning(vec2 m) {
     float falloff = exp(-dot(p, p));
     float scatter = .65;
     if (clouds > 0.0) {
-        float bank = cloudAt(vec2(m.x / 3840.0 * .55 + drift, m.y / 2160.0 * 1.1)).r;
+        float bank = cloudAt(bankUV(m)).r;
         float detail = cloudAt(m / vec2(1200.0, 980.0) + vec2(drift, 0.0)).r;
         scatter += .65 * smoothstep(.34, .72, bank + .38 * (detail - .5));
     }
@@ -260,14 +286,20 @@ void main() {
     vec2 pixel = qt_TexCoord0 * size, m = origin + pixel / unit;
     vec2 landUv = vec2((m.x - landSpan.x) / landSpan.y, (m.y - LAND_TOP) / (2160.0 - LAND_TOP));
     vec4 land = landUv.y > 0.0 ? texture(landMap, landUv) : vec4(0.0);
-    // A broad sample over the lunar disc governs the light reaching the ground.
+    // Keep the sky's ambient wash separate from direct light on the land.
     float veil = 0.0;
+    float direct = phaseLight * (1.0 - eclipseBlood);
     if (clouds > 0.0) {
         vec2 d = vec2(38.0, 38.0);
-        veil = .25 * (cirrus(moonAt + d).x + cirrus(moonAt - d).x
-                    + cirrus(moonAt + vec2(d.x, -d.y)).x + cirrus(moonAt + vec2(-d.x, d.y)).x);
+        vec2 e = vec2(d.x, -d.y);
+        if (land.a < .999)
+            veil = .25 * (cirrus(moonAt + d).x + cirrus(moonAt - d).x
+                        + cirrus(moonAt + e).x + cirrus(moonAt - e).x);
+        if (landUv.y > 0.0)
+            direct *= .25 * (transmission(moonAt + d) + transmission(moonAt - d)
+                           + transmission(moonAt + e) + transmission(moonAt - e));
     }
-    float silver = phaseLight * (1.0 - .65 * veil);
+    float silver = phaseLight * (1.0 - .65 * veil) * (1.0 - .8 * cover * cover);
     vec3 c = vec3(0.0);
     if (land.a < 0.999) {
         vec2 flat_ = vec2(m.x - 1920.0, HORIZON - m.y) / SCALE;
@@ -358,11 +390,17 @@ void main() {
             float micro = 1.0 + clamp(sunRelief - sunSmooth, -0.32, 0.32) * 0.95 * slant * smoothstep(-0.02, 0.10, sunSmooth) * (1.0 - smoothstep(0.45, 0.92, sunSmooth));
             day = mix(day, 1.0, smoothstep(0.97, 0.99, -cos(moonAge)));     // at full, right to the edge
 
-            vec3 litFace = ground * micro;
+            // Warm only the sunlit surface. Use phase before eclipse dimming so
+            // Earth's shadow cannot turn a full moon into a golden crescent.
+            float litFraction = .5 * (1.0 + sunDir.z);
+            float warmth = mix(.60, .42, smoothstep(.18, 1.0, litFraction));
+            float tint = warmth * (1.0 + .28 * (1.0 - litFraction));
+            vec3 litFace = ground * micro * mix(vec3(1.0), vec3(1.17, .99, .56), tint);
             // Earth's penumbra and copper-amber umbra during a real lunar eclipse.
             if (eclipseShadow.x < 50.0) {
                 float sd = length(n.xy - eclipseShadow.xy);
                 float pen = 1.0 - smoothstep(eclipseShadow.z - 0.10, eclipseShadow.w, sd);
+                litFace = mix(litFace, ground * micro, pen);
                 litFace *= mix(vec3(1.0), vec3(0.84, 0.73, 0.64), pen * 0.52);
                 float umbra = 1.0 - smoothstep(eclipseShadow.z - 0.18, eclipseShadow.z + 0.14, sd);
                 float depth = clamp(1.0 - sd / max(eclipseShadow.z, 0.1), 0.0, 1.0);
@@ -382,9 +420,18 @@ void main() {
             float scattering = exp(-r / 430.0);
             c = c * (1.0 - .64 * ice.x) + (.155 * ice.x + .082 * ice.y)
               * moonLight * (1.0 + 2.45 * scattering) * haloTint;
-            vec2 uv = vec2(m.x / 3840.0 * 0.55 + drift, m.y / 2160.0 * 1.1);
-            float f = clamp((cloudAt(uv).r - 0.50) * 3.2, 0.0, 1.0) * exp(-pow((m.y - 1180.0) / 330.0, 2.0)) * clouds;
-            c = c * (1.0 - 0.18 * f) + f * 0.36 * cloud.rgb * (0.42 + 0.8 * moonLight * exp(-r / 1100.0));
+            vec2 uv = bankUV(m);
+            float low = cloudAt(uv).r;
+            float opacity = lowOpacity(m, low);
+            c = c * (1.0 - opacity) + opacity * 2.0 * cloud.rgb * (0.42 + 0.8 * moonLight * exp(-r / 1100.0));
+            if (cover > 0.0) {
+                // A broken deck closes over the stars. Even in full overcast
+                // the moon lights the cloud from behind.
+                float bank = .72 * low + .28 * cloudAt(uv * 3.0).r;
+                vec3 deck = skyColour(clamp(m.y / HORIZON, 0.0, 1.0)) * .64
+                          + cloud.rgb * (.035 + .16 * bank + .23 * scattering * moonLight);
+                c = mix(c, deck, deckOpacity(bank));
+            }
         }
         if (pulse > 0.0) c += sheetLightning(m);
         // the city's glow, and the Acropolis's
@@ -393,14 +440,19 @@ void main() {
         c += exp(-(pow((m.x - 3290.0) / 620.0, 2.0) + pow((m.y - 1550.0) / 230.0, 2.0))) * 0.15 * flood.rgb;
     }
     vec3 masks = landUv.y > 0.0 ? texture(silverMap, landUv).rgb : vec3(0.0);
-    land.rgb += masks.r * (.22 * silver - .095) * halo.rgb;
+    vec3 rimLight = direct * halo.rgb;
+    land.rgb += masks.r * rimLight;
     if (flame > 0.0 && abs(m.x - 685.0) < 120.0 && abs(m.y - 1810.0) < 120.0)
         land.rgb += candle(m, land.rgb);
     c = land.rgb + c * (1.0 - land.a);
     if (lights > 0.0 && m.y > LIGHTS_TOP && m.y < LIGHTS_FOOT)
         c += texture(lightsMap, vec2(landUv.x, (m.y - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP))).rgb * lights;
     if (foliage > 0.0)
-        c = mix(c, sky0.rgb, masks.g) + masks.b * (.035 + .19 * silver) * halo.rgb;
+        c = mix(c, sky0.rgb, masks.g) + masks.b * .225 * rimLight;
+    if (mist > 0.0) {
+        float distanceFog = .26 + .62 * exp(-abs(m.y - HORIZON) / 550.0);
+        c = mix(c, mix(sky3.rgb, haze.rgb, .12), mist * distanceFog * (1.0 - foliage * masks.g));
+    }
 
     vec2 corner = qt_TexCoord0 * 2.0 - 1.0;
     c *= 1.0 - 0.10 * dot(corner, corner);

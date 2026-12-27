@@ -74,20 +74,19 @@ class Canvas:
         g = amount * np.exp(-((self.xx[sl] - x)**2 + (self.yy[sl] - y)**2) / (2 * r * r)) * self.a[sl]
         onto[sl] += g[..., None] * colour
 
-    def paste(self, im, x, y, foreground=False):
+    def paste(self, im, x, y, moonlight=None):
         """A picture whose top left is at x, y."""
         full = Image.new('RGBA', (SPAN, H)); full.paste(im, (x - LEFT, y - TOP))
         a = np.asarray(full, np.float32) / 255
         self.cover(a[..., :3], a[..., 3])
-        # Respect the painted light on the trees, dome and cross. Leave the warm
-        # windows and floodlit stone alone. Cast a fine rim on exposed rock.
         alpha = a[..., 3]
-        if foreground:
-            blue = np.clip((a[..., 2] - a[..., 0] - .07) * 3, 0, 1)
-            self.silver += alpha * blue * np.clip((a[..., 2] - .14) * 2.8, 0, 1)
+        if moonlight is not None:
+            # The full-width foreground mask already includes edge coverage.
+            self.silver += np.asarray(moonlight, np.float32) / 255
         else:
+            # Only the rock below the floodlit retaining wall catches a rim.
             exposed = np.pad(alpha, ((3, 0), (0, 3)), mode='edge')[:-3, 3:]
-            self.silver += alpha * (1 - exposed) * .48
+            self.silver += alpha * (1 - exposed) * .48 * (self.yy >= y + 310)
 
 
 LAMPS = [np.array(c, np.float32) for c in ((1, .70, .34), (1, .82, .56), (1, .56, .26), (.80, .88, 1))]
@@ -170,6 +169,7 @@ def acropolis():
 def foreground(near):
     """Cypresses, and a chapel with somebody in it."""
     fg = Image.new('RGBA', (SPAN, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(fg)
+    silver = Image.new('L', fg.size); rim = ImageDraw.Draw(silver)
     at = lambda x: int(near[int(x) - LEFT])
     X, Y = -LEFT, -TOP
     def cypress(r, x, h):
@@ -178,7 +178,7 @@ def foreground(near):
             u = i / h; j = .7 * j + .9 * r.normal()
             ww = max(.6, w * u**.72 * (1 - .5 * max(0, (u - .70) / .30)**2) * 1.18 + j * min(1, u * 4)); y = b - h + i + Y
             dr.line([(x - ww + X, y), (x + ww + X, y)], fill=(13, 15, 34, 255))
-            dr.line([(x + ww - 2.2 + X, y), (x + ww + X, y)], fill=(58, 66, 112, 255))   # the moon's side
+            rim.line([(x + max(-ww, ww - 2.2) + X, y), (x + ww + X, y)], fill=82)
     r = np.random.default_rng(77)
     for x, h in ((150, 250), (222, 330), (300, 235), (905, 300), (975, 220), (1300, 190), (1352, 250), (1960, 170),
                  (2016, 215), (2610, 190), (3700, 260), (3772, 200)): cypress(r, x, h)
@@ -186,20 +186,26 @@ def foreground(near):
                  (4706, 210), (5330, 250), (5400, 320)): cypress(r, x, h)
     gx = 590; gb = max(at(x) for x in range(gx, gx + 190)) + 8
     def box(f, a, b, c, d, fill, *more, **kw): f([gx + a + X, gb + b + Y, gx + c + X, gb + d + Y], *more, fill=fill, **kw)
-    box(dr.rectangle, 0, -104, 190, 20, (30, 34, 68, 255)); box(dr.rectangle, 130, -104, 190, 20, (62, 70, 118, 255))
+    box(dr.rectangle, 0, -104, 190, 20, (30, 34, 68, 255))
+    box(rim.rectangle, 130, -104, 190, 20, 64)
     dr.polygon([(gx + X + a, gb + Y + b) for a, b in ((-10, -104), (95, -132), (200, -104))], fill=(44, 50, 92, 255))
-    box(dr.rectangle, 52, -146, 138, -116, (30, 35, 70, 255)); box(dr.rectangle, 112, -146, 138, -112, (66, 75, 124, 255))
+    box(dr.rectangle, 52, -146, 138, -116, (30, 35, 70, 255))
+    box(rim.rectangle, 112, -146, 138, -116, 68)
     box(dr.ellipse, 88, -141, 100, -119, (158, 106, 66, 255))
     dr.pieslice([gx + 47 + X, gb - 190 + Y, gx + 143 + X, gb - 94 + Y], 180, 360, fill=(34, 40, 80, 255))
-    dr.arc([gx + 47 + X, gb - 190 + Y, gx + 143 + X, gb - 94 + Y], 262, 358, fill=(150, 166, 226, 255), width=4)
-    box(dr.rectangle, 93, -226, 97, -188, (120, 134, 194, 255)); box(dr.rectangle, 83, -214, 107, -210, (120, 134, 194, 255))
+    box(rim.arc, 47, -190, 143, -94, 174, 262, 358, width=4)
+    for bar in ((93, -226, 97, -188), (83, -214, 107, -210)):
+        box(dr.rectangle, *bar, (22, 26, 54, 255))
+        box(rim.rectangle, *bar, 154)
     dr.rounded_rectangle([gx + 30 + X, gb - 72 + Y, gx + 53 + X, gb - 34 + Y], 10, fill=(196, 134, 74, 255))
     box(dr.ellipse, 78, -64, 112, -26, (204, 134, 70, 255)); box(dr.rectangle, 78, -45, 112, 20, (204, 134, 70, 255))
     for q in range(-60, 251):      # the hill comes up in front of its foot
         y = max(gb + 6 - int(9 * np.sin(np.pi * (q + 60) / 310)), at(gx + q) + 1)
+        rim.line([(gx + q + X, y + Y), (gx + q + X, H)], fill=0)
         for i in range(60):
             if y + i + Y < H: fg.putpixel((gx + q + X, y + i + Y), (16, 18, 42, int(255 * (1 - i / 60))))
-    return fg.filter(ImageFilter.GaussianBlur(.6)), gx, gb
+    soften = ImageFilter.GaussianBlur(.6)
+    return fg.filter(soften), silver.filter(soften), gx, gb
 
 
 def vegetation(near):
@@ -263,8 +269,12 @@ def land(out):
     near = ridge(1985, 80, .47, 14, lambda x: -120 * np.exp(-((x - 560) / 620)**2) + 35 * np.exp(-((x - 2100) / 500)**2)
                  - 95 * np.exp(-((x - 3500) / 700)**2) - 60 * np.exp(-((x + 1500) / 600)**2) - 70 * np.exp(-((x - 5300) / 600)**2))
     cv.land(near, P.HILLS[2], 160, .34)
-    fg, gx, gb = foreground(near)
-    cv.paste(fg, LEFT, TOP, foreground=True)
+    # Split the painted ridges and rock into their moonless colour and the
+    # additional light at full moon, in the same units as the foreground.
+    cv.c -= .095 * cv.silver[..., None] * rgb(P.SKY_LIGHT['halo'])
+    cv.silver *= .22
+    fg, rim, gx, gb = foreground(near)
+    cv.paste(fg, LEFT, TOP, moonlight=rim)
     # a lamp, not a floodlight: it is for finding, not for noticing
     cv.splat(cv.c, gx + 42, gb - 50, 20, np.array([1, .62, .25]), .07); cv.splat(cv.c, gx + 95, gb - 22, 34, np.array([1, .58, .22]), .08)
     a = cv.a.clip(0, 1); c = cv.c / np.maximum(a, 1e-3)[..., None]

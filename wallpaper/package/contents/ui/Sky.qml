@@ -2,6 +2,7 @@ import QtQuick
 import "meteors.mjs" as Meteors
 import "sky.mjs" as Astro
 import "colours.mjs" as Colours
+import "weather.mjs" as Weather
 
 // The picture, for one moment and one place. It draws when something it shows changes and
 // at no other time. Nothing in here needs Plasma.
@@ -16,6 +17,43 @@ Item {
     property bool planets: true
     property bool cityLights: true
     property bool clouds: true
+    property bool liveWeather: false
+    property var observation: null
+    property bool moving: true
+    property bool resting: false
+    readonly property var targetWeather: liveWeather && observation
+                                         ? Weather.target(observation, looking) : Weather.manual
+    property var priorWeather: null
+    property real blend: 1
+    property double blendStart: 0
+    property real windOffset: 0
+    function amount(field) {
+        if (!clouds && (field === "clouds" || field === "cover")) return 0
+        return blend === 1 ? targetWeather[field]
+                           : priorWeather[field] * (1 - blend) + targetWeather[field] * blend
+    }
+    // Sample a minute-long dissolve without running the entire sky at screen refresh rate.
+    property var lastWeather: null
+    // Switching off must also finish a fade already returning to manual weather.
+    onLiveWeatherChanged: if (!liveWeather) blend = 1
+    onTargetWeatherChanged: {
+        if (liveWeather && lastWeather) {
+            const previous = {}
+            for (const field of ["clouds", "cover", "haze", "drift", "rain", "snow"])
+                previous[field] = blend === 1 ? lastWeather[field]
+                    : priorWeather[field] * (1 - blend) + lastWeather[field] * blend
+            priorWeather = previous
+            blendStart = Date.now()
+            blend = 0
+        }
+        lastWeather = targetWeather
+    }
+    Timer {
+        running: sky.blend < 1 && !sky.resting
+        repeat: true
+        interval: 2000
+        onTriggered: sky.blend = Math.min(1, Math.max(0, (Date.now() - sky.blendStart) / 60000))
+    }
     property bool shootingStars: false
     property bool lunarHalo: false
     property bool lunarCorona: false
@@ -71,7 +109,7 @@ Item {
     property vector4d track
     property bool fragment: false
     readonly property bool observing: shootingStars && !broken && visible
-    readonly property bool storm: distantLightning && !broken && visible
+    readonly property bool storm: distantLightning && targetWeather.storm && moving && !broken && visible
     property real lightningWait: 60 + Math.random() * 120
     property real lightningX: 0
     property real pulse: 0
@@ -94,6 +132,10 @@ Item {
         const elapsed = (now - previousTime) / 1000
         previousTime = now
         if (elapsed <= 0 || elapsed > 15) return
+        // Integrate the difference from the usual drift. A new wind must not
+        // multiply the Unix timestamp and teleport the cloud pattern.
+        if (moving && liveWeather && (observation || blend < 1))
+            windOffset = (windOffset + elapsed * (amount("drift") - 1)) % 3010000
         if (chapelVisible && !candleStep) {
             candleWait -= elapsed
             if (candleWait <= 0) {
@@ -203,7 +245,7 @@ Item {
         property real phaseLight: sky.illumination * (1 - 0.88 * sky.eclipse.dim)
         property vector4d eclipseShadow: Qt.vector4d(sky.eclipse.x, sky.eclipse.y, sky.eclipse.umbra, sky.eclipse.penumbra)
         property real eclipseBlood: sky.eclipse.blood
-        property real highDrift: (sky.now / 43000000) % 1
+        property real highDrift: ((sky.now / 1000 + sky.windOffset) / 43000) % 1
         property vector4d meteor: sky.track
         property real flight: sky.flight
         property real fragment: sky.fragment ? 1 : 0
@@ -215,9 +257,11 @@ Item {
         property real pulse: sky.storm ? sky.pulse : 0
         property real lightningX: sky.lightningX
         property real milky: sky.effectiveMilkyWay * 1.35
-        property real clouds: sky.clouds ? 1 : 0
+        property real clouds: sky.amount("clouds")
+        property real cover: sky.amount("cover")
+        property real mist: sky.amount("haze")
         // They move only when the sky does: some 6 pixels of a 4K screen a minute.
-        property real drift: (sky.now / 70e6) % 1
+        property real drift: ((sky.now / 1000 + sky.windOffset) / 70000) % 1
         property real planets: sky.planets ? 1 : 0
         property real lights: sky.cityLights ? 1 : 0
         property real figures: sky.constellations ? 0.34 : 0
@@ -230,6 +274,14 @@ Item {
         property var landMap: land
         property var lightsMap: sky.cityLights ? city : stars
         property var figureMap: sky.constellations ? lines : stars
+    }
+
+    Precipitation {
+        anchors.fill: parent
+        rain: sky.broken ? 0 : sky.amount("rain")
+        snow: sky.broken ? 0 : sky.amount("snow")
+        wind: sky.amount("drift")
+        moving: sky.moving && sky.visible
     }
 
     // Without a graphics card there is no shader: the mock-up's own picture, then.

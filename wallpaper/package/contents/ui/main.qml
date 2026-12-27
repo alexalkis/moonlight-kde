@@ -46,6 +46,13 @@ WallpaperItem {
     Connections { target: clock; function onLoaded() { root.tick() } }
     Component.onCompleted: tick()
 
+    Weather {
+        id: weather
+        place: root.place
+        apiKey: root.configuration.LiveWeather ? root.configuration.WeatherKey : ""
+        paused: root.resting
+    }
+
     Sky {
         anchors.fill: parent
         now: root.now
@@ -56,13 +63,17 @@ WallpaperItem {
         planets: root.configuration.Planets
         cityLights: root.configuration.CityLights
         clouds: root.configuration.Clouds
+        liveWeather: weather.available
+        observation: weather.report
+        moving: live
+        resting: root.resting
         lunarHalo: root.configuration.LunarHalo
         lunarCorona: root.configuration.LunarCorona
         vegetation: root.configuration.ForegroundVegetation
         readonly property bool live: root.configuration.RealTime && !root.resting
         candlelight: root.configuration.ChapelCandlelight && live
         shootingStars: root.configuration.ShootingStars && live
-        distantLightning: root.configuration.DistantLightning && live
+        distantLightning: root.configuration.DistantLightning
         constellations: root.configuration.Constellations
     }
 }

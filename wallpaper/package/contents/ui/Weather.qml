@@ -1,0 +1,103 @@
+import QtQuick
+import QtCore
+import "weather.mjs" as Weather
+
+// One request at a time. Neither credentials nor response bodies go into
+// the cache or diagnostics. A pending reply belongs only to its original place.
+Item {
+    id: feed
+    visible: false
+    required property var place
+    required property string apiKey
+    property bool automatic: true
+    property bool paused: false
+    property var report: null
+    property var pending: null
+    property string status: ""
+    property double nextFetch: 0
+    readonly property string station: "city_" + place.lat + "_" + place.lon
+    readonly property bool available: apiKey.trim().length > 0
+    property url cacheFile: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation) + "/moonlight/weather.ini"
+    Settings { id: cache; location: feed.cacheFile }
+
+    function cancel() {
+        const old = pending
+        pending = null
+        timeout.stop()
+        if (old) old.abort()
+    }
+
+    function reset() {
+        cancel()
+        status = ""
+        report = null
+        nextFetch = 0
+        if (!available) return
+        cache.sync()
+        try {
+            const saved = JSON.parse(cache.value(station, "null"))
+            if (Weather.fresh(saved, Date.now()) && Weather.valid(saved)) report = saved
+        } catch (_) {}
+        if (String(cache.value(station + "_rejected", false)) === "true") status = "rejected"
+        if (automatic) refresh()
+    }
+
+    function refresh() {
+        const now = Date.now()
+        if (!Weather.fresh(report, now)) report = null
+        if (paused || !available || pending || (automatic && now < nextFetch && nextFetch - now <= Weather.refresh)) return
+        nextFetch = now + Weather.refresh
+        const request = new XMLHttpRequest()
+        pending = request
+        status = "checking"
+        request.onreadystatechange = function() {
+            if (request !== feed.pending || request.readyState !== XMLHttpRequest.DONE) return
+            timeout.stop()
+            feed.pending = null
+            feed.accept(request.status, request.responseText)
+        }
+        timeout.start()
+        request.open("GET", Weather.url(place, apiKey))
+        request.send()
+    }
+
+    function accept(code, body) {
+        if (code === 401 || code === 403) {
+            report = null
+            status = "rejected"
+        } else {
+            let result = null
+            if (code === 200) {
+                try { result = Weather.read(JSON.parse(body), Date.now()) } catch (_) {}
+            }
+            if (!result) {
+                status = "offline"
+                return
+            }
+            report = result
+            status = "ok"
+        }
+        // Testing an unsaved key in the dialog must not clear a working cache.
+        if (!automatic) return
+        cache.setValue(station, JSON.stringify(report))
+        cache.setValue(station + "_rejected", status === "rejected")
+        cache.sync()
+    }
+
+    Timer {
+        id: timeout
+        interval: 15000
+        onTriggered: { feed.cancel(); feed.status = "offline" }
+    }
+    Timer {
+        interval: 30000
+        repeat: true
+        running: feed.automatic && feed.available && !feed.paused
+        onTriggered: feed.refresh()
+    }
+    onPausedChanged: if (!paused && automatic) Qt.callLater(refresh)
+    onStationChanged: { cancel(); Qt.callLater(reset) }
+    onApiKeyChanged: { cancel(); Qt.callLater(reset) }
+    Component.onCompleted: Qt.callLater(reset)
+    Component.onDestruction: cancel()
+}

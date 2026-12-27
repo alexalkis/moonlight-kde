@@ -24,7 +24,7 @@ quick=moonlight/quickpaper.so      # paper for QML windows; the style loads it
 
 if [ "$1" = --uninstall ]; then
     for f in plasma/look-and-feel/moonlight plasma/desktoptheme/moonlight plasma/wallpapers/moonlight.sky wallpapers/MoonlightAthens \
-             color-schemes/Moonlight.colors konsole/Moonlight.colorscheme; do
+             icons/moonlight color-schemes/Moonlight.colors konsole/Moonlight.colorscheme; do
         [ -e "$share/$f" ] && rm -r "${share:?}/$f" && echo "removed $share/$f"
     done
     root=()

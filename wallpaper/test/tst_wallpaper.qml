@@ -72,6 +72,139 @@ Item {
             sky.candlelight = false
         }
 
+        function test_precipitation() {
+            sky.moving = false
+            sky.liveWeather = true
+            const dry = grabImage(sky)
+            for (const field of ["rain", "snow"]) {
+                const report = {cover: 0, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
+                sky.observation = report
+                sky.blend = 1
+                wait(60)
+                const clear = grabImage(sky)
+                const wet = Object.assign({}, report)
+                wet[field] = .8
+                sky.observation = wet
+                sky.blend = 1
+                wait(60)
+                verify(!clear.equals(grabImage(sky)), field)
+            }
+            sky.liveWeather = false
+            sky.observation = null
+            sky.moving = true
+            wait(60)
+            verify(dry.equals(grabImage(sky)))
+        }
+
+        function test_weather() {
+            const original = grabImage(sky)
+            sky.liveWeather = true
+            sky.observation = {cover: 1, haze: .6, speed: 5, direction: 0, rain: .3, snow: .1, storm: true}
+            verify(!sky.storm)
+            sky.distantLightning = true
+            verify(sky.storm)
+            sky.distantLightning = false
+            compare(sky.blend, 0)
+            sky.blend = .5
+            compare(sky.amount("cover"), .5)
+            sky.blend = 1
+            verify(waitForRendering(sky))
+            verify(!original.equals(grabImage(sky)))
+            sky.observation = null
+            verify(!sky.storm)
+            compare(sky.amount("cover"), 1)
+            sky.liveWeather = false
+            compare(sky.blend, 1)
+            verify(waitForRendering(sky))
+            verify(original.equals(grabImage(sky)))
+        }
+
+        function test_weatherSwitches() {
+            const manual = grabImage(sky)
+            sky.clouds = false
+            verify(waitForRendering(sky))
+            const clear = grabImage(sky)
+            verify(!clear.equals(manual))
+            sky.clouds = true
+            sky.liveWeather = true
+            sky.observation = {cover: .4, haze: 0, speed: 4, direction: 0, rain: 0, snow: 0, storm: false}
+            sky.blend = 1
+            sky.distantLightning = true
+            verify(!sky.storm)
+            sky.observation = Object.assign({}, sky.observation, {cover: 1, storm: true})
+            compare(sky.blend, 0)
+            sky.blend = .5
+            verify(sky.storm)
+            sky.clouds = false
+            sky.distantLightning = false
+            verify(!sky.storm)
+            compare(sky.blend, .5)
+            compare(sky.amount("cover"), 0)
+            compare(sky.amount("clouds"), 0)
+            verify(waitForRendering(sky))
+            verify(clear.equals(grabImage(sky)))
+            sky.clouds = true
+            compare(sky.amount("cover"), .7)
+            sky.blend = 1
+            verify(waitForRendering(sky))
+            verify(!clear.equals(grabImage(sky)))
+
+            // The feed may still hold its last report until the next event loop.
+            sky.liveWeather = false
+            sky.clouds = false
+            compare(sky.blend, 1)
+            verify(waitForRendering(sky))
+            verify(clear.equals(grabImage(sky)))
+            sky.observation = null
+            sky.clouds = true
+            sky.distantLightning = true
+            verify(sky.storm)
+            sky.distantLightning = false
+            verify(waitForRendering(sky))
+            verify(manual.equals(grabImage(sky)))
+        }
+
+        function test_moonlitEdges() {
+            const originalTime = sky.now
+            function render(hour, cover) {
+                sky.now = Date.UTC(2026, 11, 24, hour)
+                sky.observation = {cover, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
+                sky.blend = 1
+                verify(waitForRendering(sky))
+                return grabImage(sky)
+            }
+            function px(value) {
+                return Math.floor((value + .5) * sky.pixels)
+            }
+            try {
+                sky.vegetation = true
+                sky.liveWeather = true
+                sky.moving = false
+                const clear = render(19, 0)
+                const dark = render(19, 1)
+                // Cross, dome, cypress and foreground leaves at 960 x 540.
+                for (const [x, y] of [[171, 415], [181, 427], [39, 420], [101, 454]]) {
+                    verify(clear.blue(px(x), px(y)) > dark.blue(px(x), px(y)) + 10, "moonlit edge " + x + "," + y)
+                }
+                // Warm window and floodlit Parthenon.
+                for (const [x, y] of [[158, 454], [817, 392]])
+                    compare(clear.pixel(px(x), px(y)), dark.pixel(px(x), px(y)))
+
+                // Nearly full moon at both hours, with the same reported cover.
+                // The drifting bank has moved away from the disc by 23:00 UTC.
+                const bank = render(15, .5)
+                const gap = render(23, .5)
+                verify(gap.blue(px(171), px(415)) > bank.blue(px(171), px(415)) + 20)
+            } finally {
+                sky.liveWeather = false
+                sky.observation = null
+                sky.vegetation = false
+                sky.now = originalTime
+                sky.moving = true
+                waitForRendering(sky)
+            }
+        }
+
         function test_layers() {
             const original = grabImage(sky)
             sky.lunarCorona = true

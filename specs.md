@@ -268,6 +268,8 @@ and 81 constellation figures.
   points and retracing them as the shadow retreats. Custom settings scale proportionally
   up to 100%, and zero stays off.
 - **The moon** stays at the upper right (§2). Its phase is real, and the dark side has earthshine.
+  The sunlit face shifts smoothly from pale champagne at full moon to gold at crescent,
+  leaving the earthshine and surrounding glow cool. The tint fades in Earth's shadow.
   Tangent slopes packed into `moon.png` give craters and highland scarps grazing relief along crescent
   and quarter terminators while fading away at full moon. During real penumbral, partial and total
   lunar eclipses, Earth's curved shadow sweeps across the disc in copper-amber with a faint ozone
@@ -292,9 +294,11 @@ and 81 constellation figures.
   behind the hills for 140 ms and fades over 850 ms. The first pulse comes after 1 to 3 minutes
   of visible sky and the next after 12 to 28 minutes. It works independently of shooting stars
   and clouds. When clouds are on, the light picks out the folds of the low banks.
-- **Moonlight on the land** follows the actual lit fraction and the cloud cover over the moon.
-  At full moon the ridges, cypresses, chapel and exposed rock catch more light, and the faint stars
-  and Milky Way recede. The lamps in the chapel and the lights of Athens stay warm.
+- **Moonlight on the land** lights the ridges, exposed rock, cypress edges, chapel dome and
+  cross, and the tips of the foreground vegetation together. Four samples across the lunar
+  disc measure how much light passes through the visible cloud layers. A passing cloud
+  softens the silver edges even at constant weather coverage. They disappear at new moon
+  and during totality. The chapel lamps, city lights and Acropolis floodlights stay warm.
 - **Shooting stars** are on by default in real time. A streak lasts 0.9 to 1.5 seconds and sometimes
   sheds a fragment. Normally there is one every 8 to 20 minutes of visible sky. Within two days
   of August 13 and December 14 the rate quadruples while the corresponding Perseid or Geminid
@@ -315,7 +319,24 @@ and 81 constellation figures.
   which way it looks, real time or a fixed hour, how strong the Milky Way is, and planets, city lights,
   clouds, lunar halo, lunar corona, foreground vegetation, chapel candlelight, distant lightning,
   shooting stars and constellations. The places are the
-  418 of the system's time zone list, so there is no network. Typing finds one.
+  418 of the system's time zone list. Typing finds one. The sky works offline by default.
+- **Live weather** is optional. In Desktop and Wallpaper, enable Live weather, paste an
+  OpenWeatherMap key, choose Check key and Apply. Plasma saves the key in plain text
+  in its per-user wallpaper settings. Checking the key and live updates send the selected
+  city's coordinates and key over HTTPS to [OpenWeatherMap](https://openweathermap.org/api/current).
+  Each active wallpaper requests current conditions every 15 minutes. A fixed hour fixes
+  the sky and freezes precipitation motion, but the weather is still current.
+  Clouds and Distant lightning switch their effects on or off immediately in either mode.
+  With live observations, enabled clouds follow reported coverage and enabled lightning
+  occurs only during thunderstorms in real time. Haze, rain and snow are independent of
+  the Clouds switch. Rain and snow animate only while the sky is running.
+  During precipitation the display updates more often.
+  Turning off Live weather or clearing the key immediately restores manual settings.
+  Automatic changes to cloud cover, wind, visibility, rain and snow fade over a minute.
+  A rejected key or an observation reaching three hours old triggers a fade back to
+  manual settings. A failed request uses the last observation for that city until then. Observations
+  are cached without keys under `$XDG_CACHE_HOME/moonlight/weather.ini` (normally
+  `~/.cache/moonlight/weather.ini`). No KDE weather service is required.
 - **Without a graphics card** it shows the mock-up's picture, standing still.
 
 The astronomy was ported from Mpalitsa's `nightsky` with precession added; Mpalitsa was not touched.
@@ -356,7 +377,12 @@ Known limits: windows that cover the desktop between them without being maximise
 the overview a covered desktop shows the sky from when it was covered.
 
 **The Global Theme** is one entry in System Settings that chooses all the rest; `build.py` writes it. It
-brings the colours, both styles, the window frames, Breeze's dark icons and the fonts. The cursor stays
+brings the colours, both styles, the window frames, the icons and the fonts. The Moonlight icon
+theme gives the default application launcher a silver crescent and Peek at Desktop a moonlit
+horizon on the panel (`user-desktop-symbolic`) and in its menu (`desktop-symbolic`).
+Other uses of those icon names share the artwork. The remaining icons come from Breeze Dark.
+To change just the icons on an existing desktop, select Moonlight under Colours & Themes →
+Icons. A launcher with a custom icon keeps it until reset to the default. The cursor stays
 as it was. There is no splash of ours yet, so it names Breeze's; without that, Plasma would look for one.
 
 Plasma treats the live wallpaper and the order of the window buttons as layout. Applying the layout is a
