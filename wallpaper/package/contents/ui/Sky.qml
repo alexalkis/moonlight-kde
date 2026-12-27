@@ -25,6 +25,7 @@ Item {
     property var observation: null
     property bool moving: true
     property bool resting: false
+    property bool fresh: false          // just come into view: new weather is there at once
     property bool catchingUp: false     // turning quickly from an earlier moment to now
     // What is being played, if anything: night, eclipse or shower. It has the usual clouds,
     // where the clock puts them: today's weather might hide it, and is not that night's.
@@ -47,7 +48,7 @@ Item {
     // Switching off must also finish a fade already returning to manual weather.
     onLiveWeatherChanged: if (!liveWeather) blend = 1
     onTargetWeatherChanged: {
-        if (show !== lastShow) blend = 1        // the picture dissolves already
+        if (show !== lastShow || fresh) blend = 1       // the picture dissolves already, or nobody saw the old
         else if (liveWeather && lastWeather) {
             const previous = {}
             for (const field of ["clouds", "cover", "haze", "drift", "rain", "snow", "wet", "snowed"])

@@ -7,6 +7,7 @@ import org.kde.plasma.plasmoid
 import "sky.mjs" as Astro
 import "meteors.mjs" as Meteors
 import "places.mjs" as Places
+import "seen.mjs" as Seen
 
 WallpaperItem {
     id: root
@@ -25,7 +26,12 @@ WallpaperItem {
     Loader { id: clock; source: "PlaceClock.qml"
         onLoaded: item.zone = Qt.binding(() => root.configuration.Place) }
 
-    CatchUp { id: shown; still: Kirigami.Units.longDuration <= 1 }
+    CatchUp {
+        id: shown
+        still: Kirigami.Units.longDuration <= 1
+        onNowChanged: if (root.begun) Seen.keep(root.Screen.name, now)
+    }
+    property bool begun: false
 
     // How far the place's clock is ahead of UTC, in ms. The city goes to bed by it.
     property real ahead: 0
@@ -33,7 +39,10 @@ WallpaperItem {
         ahead = clock.item ? clock.item.offset() : -new Date().getTimezoneOffset() * 60000
         return Astro.moment(Date.now(), configuration.RealTime, configuration.Hour, ahead)
     }
-    function tick() { shown.jump(moment()) }
+    function tick() {
+        const at = moment()
+        if (begun && !hidden) shown.jump(at)        // hidden, it keeps what was last seen, for wake()
+    }
 
     // Back in view. In real time the sky turns to where it is now while you look; on battery,
     // or at a fixed hour, it is simply put right. If something still hides it, the moment last
@@ -68,12 +77,22 @@ WallpaperItem {
     }
     Connections { target: clock; function onLoaded() { root.tick() } }
     Connections { target: clock.item; function onChanged() { root.tick() } }
-    Component.onCompleted: tick()
+    // A new wallpaper on a screen that had one before takes up where that left off.
+    Component.onCompleted: {
+        const at = moment()
+        shown.jump(configuration.RealTime && Seen.last(Screen.name) || at)
+        begun = true
+        if (!Seen.last(Screen.name)) Seen.keep(Screen.name, shown.now)
+        wake()
+    }
 
     // The right-click menu of the desktop. What is playing can be stopped there.
     Show { id: show; onOver: root.finish() }
     readonly property bool hidden: covered.on || locked.on
-    onHiddenChanged: if (hidden) { dissolve.drop(); show.stop() }
+    onHiddenChanged: if (hidden) { dissolve.drop(); show.stop(); fresh = true }
+    // Just come into view: nobody has seen the weather change, so it need not fade.
+    property bool fresh: true
+    Timer { interval: 3000; running: root.fresh && !root.resting; onTriggered: root.fresh = false }
     property var showerNight: null      // when there is one about
     function lookForShower() {
         showerNight = Meteors.showerNight(Date.now(), ahead, t => Astro.view(t, place.lat, place.lon, 0))
@@ -144,6 +163,7 @@ WallpaperItem {
         observation: weather.report
         moving: live
         resting: root.resting
+        fresh: root.fresh
         lunarHalo: root.configuration.LunarHalo
         lunarCorona: root.configuration.LunarCorona
         vegetation: root.configuration.ForegroundVegetation

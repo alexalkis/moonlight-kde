@@ -123,6 +123,18 @@ Item {
             verify(waitForRendering(sky))
             verify(original.equals(grabImage(sky)))
         }
+        function test_weatherNobodySaw() {
+            sky.liveWeather = true
+            sky.fresh = true
+            sky.observation = {cover: 1, haze: 0, speed: 5, direction: 0, rain: 0, snow: 0, storm: false}
+            compare(sky.blend, 1)
+            compare(sky.amount("cover"), 1)
+            sky.fresh = false
+            sky.observation = Object.assign({}, sky.observation, {cover: .5})
+            compare(sky.blend, 0)               // this one they do see
+            sky.liveWeather = false
+            sky.observation = null
+        }
 
         function test_weatherSwitches() {
             const manual = grabImage(sky)

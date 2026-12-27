@@ -369,7 +369,9 @@ and 81 constellation figures.
   it was last seen to where it is now: 1.8 seconds, and 0.12 more for every hour. After days it starts
   with the stars where they were and goes round once at most. It jumps instead on battery, at a fixed
   hour, and when animations are switched off in System Settings. Covered again on the way, it stops
-  there and takes the rest the next time.
+  there and takes the rest the next time. A monitor that wakes from sleep may be gone for a few seconds, and Plasma then
+  makes a new wallpaper, often still behind the lock. So a new one asks whether the session is locked, and `seen.mjs`
+  remembers what each screen showed last, for as long as plasmashell runs.
 - **The picture is kept** in a texture, 32 MB at 3840x2160. Qt draws a whole window again when
   anything in it moves, and rain, snow and widgets used to make it work out the sky each time: 0.6 ms on an RTX 3080
   at that size, now 0.07.
@@ -398,7 +400,8 @@ and 81 constellation figures.
   is kept with the last observation, so snow is still there after a frosty day with the computer off. What fell
   while it was off is not known, nor what lay there before the first report. The rates are
   rules of thumb.
-  Automatic changes to cloud cover, wind, visibility, rain, snow and the ground fade over a minute.
+  Automatic changes to cloud cover, wind, visibility, rain, snow and the ground fade over a minute, in
+  steps of two seconds; in the first three seconds in view they are there at once, as nobody saw what was before.
   A rejected key or an observation reaching three hours old triggers a fade back to
   manual settings. A failed request uses the last observation for that city until then. Observations
   are cached without keys under `$XDG_CACHE_HOME/moonlight/weather.ini` (normally
@@ -435,8 +438,10 @@ graphics memory is a 64 MB sheet Qt keeps for small pictures: the wallpaper's ne
 first icon on the desktop. One drawing took the graphics card about 0.4 ms in the prototype; the
 finished one was not timed.
 
-Not tried: a real sleep, a real lock (the signal was sent by hand, and the wallpaper was seen on the lock
-screen in its test mode), a real battery (a stand-in was used), other graphics cards than an NVIDIA
+A real lock of twenty minutes, in which the monitor slept and was gone for a moment, showed that the new wallpaper
+did not catch up. That was replayed with two screens, one taken away and given back behind a stand-in for the lock, and mended.
+
+Not tried: a real sleep, the mended wallpaper in a real lock, a real battery (a stand-in was used), other graphics cards than an NVIDIA
 RTX 3080, X11, and turning a screen while it runs.
 
 Known limits: windows that cover the desktop between them without being maximised do not stop it. In
@@ -509,7 +514,7 @@ style/                the application style, in C++; needs libkf6style-dev, libk
 shared/shadow.h       the shadow of windows and menus
 wallpaper/            the live wallpaper
   package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),
-                      CatchUp.qml (turning to the present), Show.qml (playing), Dissolve.qml, sky.mjs (the astronomy),
+                      CatchUp.qml (turning to the present), seen.mjs (what each screen showed last), Show.qml (playing), Dissolve.qml, sky.mjs (the astronomy),
                       meteors.mjs (shooting stars), city.mjs (the city's hours), config.qml (the settings page)
   city.py             the lights of the city, for paint.py: streets, windows, cars
   sky.frag            the shader of the picture; `build.py --shader` compiles both, and needs qt6-shader-baker
