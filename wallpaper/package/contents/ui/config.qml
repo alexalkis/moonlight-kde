@@ -22,6 +22,12 @@ Kirigami.FormLayout {
     property alias cfg_Planets: planets.checked
     property alias cfg_CityLights: cityLights.checked
     property alias cfg_Clouds: clouds.checked
+    property alias cfg_ShootingStars: shootingStars.checked
+    property alias cfg_LunarHalo: lunarHalo.checked
+    property alias cfg_LunarCorona: lunarCorona.checked
+    property alias cfg_ForegroundVegetation: vegetation.checked
+    property alias cfg_ChapelCandlelight: candlelight.checked
+    property alias cfg_DistantLightning: distantLightning.checked
     property alias cfg_Constellations: constellations.checked
     property string cfg_PlaceDefault
     property int cfg_LookingDefault
@@ -31,6 +37,12 @@ Kirigami.FormLayout {
     property bool cfg_PlanetsDefault
     property bool cfg_CityLightsDefault
     property bool cfg_CloudsDefault
+    property bool cfg_ShootingStarsDefault
+    property bool cfg_LunarHaloDefault
+    property bool cfg_LunarCoronaDefault
+    property bool cfg_ForegroundVegetationDefault
+    property bool cfg_ChapelCandlelightDefault
+    property bool cfg_DistantLightningDefault
     property bool cfg_ConstellationsDefault
 
     QQC2.ComboBox {
@@ -149,5 +161,11 @@ Kirigami.FormLayout {
         QQC2.CheckBox { id: cityLights; text: i18n("City lights") }
         QQC2.CheckBox { id: clouds; text: i18n("Clouds") }
         QQC2.CheckBox { id: constellations; text: i18n("Constellations") }
+        QQC2.CheckBox { id: lunarHalo; text: i18n("Lunar halo") }
+        QQC2.CheckBox { id: lunarCorona; text: i18n("Lunar corona") }
+        QQC2.CheckBox { id: vegetation; text: i18n("Foreground vegetation") }
+        QQC2.CheckBox { id: candlelight; text: i18n("Chapel candlelight"); enabled: realTime.checked }
+        QQC2.CheckBox { id: distantLightning; text: i18n("Distant lightning"); enabled: realTime.checked }
+        QQC2.CheckBox { id: shootingStars; text: i18n("Shooting stars"); enabled: realTime.checked }
     }
 }

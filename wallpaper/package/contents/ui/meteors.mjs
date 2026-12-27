@@ -1,0 +1,38 @@
+// Nominal peak dates and radiants (J2000 degrees), IMO calendar, table 5:
+// https://www.imo.net/files/meteor-shower/cal2026.pdf#page=25
+// An impression of the showers, not a forecast of individual meteors.
+export function shower(now, view) {
+    const date = new Date(now)
+    const month = date.getUTCMonth()
+    if (month !== 7 && month !== 11) return null
+    const august = month === 7
+    if (Math.abs(date.getUTCDate() - (august ? 13 : 14)) > 2) return null
+    const ra = (august ? 48 : 112) * Math.PI / 180
+    const dec = (august ? 58 : 33) * Math.PI / 180
+    const project = axis => Math.cos(dec) * (axis[0] * Math.cos(ra) + axis[1] * Math.sin(ra)) + axis[2] * Math.sin(dec)
+    const up = project(view.up)
+    return up > 0 ? [project(view.right), up, project(view.ahead)] : null
+}
+
+// A short straight track in the same 3840 × 2160 coordinates as sky.frag.
+// Keep both ends inside the visible sky, clear of the moon and the hills.
+export function track(left, top, width, radiant, random = Math.random) {
+    const right = left + width
+    const span = Math.min(width, 1360 - top)
+    const length = span * (.24 + .21 * random())
+    const margin = length / 2 + span * .04
+    const x = left + margin + random() * (width - 2 * margin)
+    const y = top + margin + random() * (1360 - top - 2 * margin)
+    let angle = .25 + random() * .82
+    if (random() < .5) angle = Math.PI - angle
+    if (radiant) {
+        // Tangent pointing away from the radiant under stereographic projection.
+        const u = (x - 1920) / 2716, v = (1720 - y) / 2716
+        const [a, b, c] = radiant
+        const k = 2 * (u * a + v * b + c) / (1 + u * u + v * v)
+        angle = Math.atan2(b - v * k, u * k - a)
+    }
+    const dx = length * Math.cos(angle), dy = length * Math.sin(angle)
+    const clear = Math.hypot(x - (right - 340), y - (top + 330)) > length / 2 + 145
+    return clear ? [x - dx / 2, y - dy / 2, dx, dy] : null
+}

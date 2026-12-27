@@ -263,9 +263,35 @@ and 81 constellation figures.
   moon a thin crescent is left, and the glow never falls under 60%, because the theme's light has to
   come from somewhere. Its tilt depends on the latitude and on which way the sky looks: as it rises,
   looking east; as it sets, looking west; upright between. In Sydney it is the other way up.
-- **Clouds** are low flat bands, and drift.
-- **It draws once in ten seconds**, in which a star moves one pixel of a 4K screen, and once a minute
-  when it is set to a fixed hour, if there is anything new. Nothing twinkles. Twinkling was measured in
+- **Clouds** controls two layers. Low bands drift over the horizon. Higher, thinner cirrus catches
+  silver light at its edges, veils the moon and spreads its halo.
+- **Lunar halo** adds a faint ring outside the ordinary glow, with a warm inner rim and a
+  diffuse blue outer edge. It follows the moon's phase and the drifting cirrus, and also works
+  at a fixed hour. It is off by default.
+- **Lunar corona** adds two soft coloured bands close to the moon, blue along the inner edges
+  and warm on the outside. Thin cirrus brings them out. The corona and the larger halo can
+  be used separately or together. Both work at a fixed hour and are off by default.
+- **Foreground vegetation** adds patches of scrub and grass on the nearest ridge. The leaves
+  and tips facing the moon pick up its light. It is off by default.
+- **Chapel candlelight** lets the light behind the warm panes flutter briefly and spill onto the
+  walls. It is off by default and needs real time. A flutter lasts about 1.65 seconds, with a
+  frame every 110 ms. The timer stops between flutters and when the chapel is outside the picture.
+- **Distant lightning** is off by default and available in real time. A silent violet glow rises
+  behind the hills for 140 ms and fades over 850 ms. The first pulse comes after 1 to 3 minutes
+  of visible sky and the next after 12 to 28 minutes. It works independently of shooting stars
+  and clouds. When clouds are on, the light picks out the folds of the low banks.
+- **Moonlight on the land** follows the actual lit fraction and the cloud cover over the moon.
+  At full moon the ridges, cypresses, chapel and exposed rock catch more light, and the faint stars
+  and Milky Way recede. The lamps in the chapel and the lights of Athens stay warm.
+- **Shooting stars** are on by default in real time. A streak lasts 0.9 to 1.5 seconds and sometimes
+  sheds a fragment. Normally there is one every 8 to 20 minutes of visible sky. Within two days
+  of August 13 and December 14 the rate quadruples while the corresponding Perseid or Geminid
+  radiant is above the horizon. The dates and directions are approximate, from the
+  [IMO calendar](https://www.imo.net/files/meteor-shower/cal2026.pdf#page=25). Individual
+  streaks are simulated. The fixed-hour setting keeps the sky still.
+- **Between animations it draws once in ten seconds**, in which a star moves one pixel of a 4K
+  screen, and once a minute
+  when it is set to a fixed hour, if there is anything new. The stars stay steady. Twinkling was measured in
   the prototype: at 10 frames a second about 1% of a processor core, at 60 about 4%, always.
 - **It stops** while a maximised or full-screen window covers its screen, while the session is locked,
   and on battery. It is put right the moment it is uncovered or unlocked, on battery too. KWin asks a
@@ -275,8 +301,9 @@ and 81 constellation figures.
   right side, with the moon and the Acropolis.
 - **The settings** are a page in Plasma's own Desktop and Wallpaper dialog, as in the mock-up: whose sky,
   which way it looks, real time or a fixed hour, how strong the Milky Way is, and planets, city lights,
-  clouds and constellations. The places are the 418 of the system's time zone list, so there is no
-  network. Typing finds one.
+  clouds, lunar halo, lunar corona, foreground vegetation, chapel candlelight, distant lightning,
+  shooting stars and constellations. The places are the
+  418 of the system's time zone list, so there is no network. Typing finds one.
 - **Without a graphics card** it shows the mock-up's picture, standing still.
 
 The astronomy was ported from Mpalitsa's `nightsky` with precession added; Mpalitsa was not touched.
@@ -292,8 +319,9 @@ with the clock moved, as after sleep; and midnight. Two screens at 1.75x and 1x 
 picture alone was looked at in 1920x1080, 16:10, 3:2, 5:4, 21:9, 32:9 and portrait, and over Sydney.
 Desktop icon labels, the panel and windows in front of it read well.
 
-What it costs, against Plasma's own picture wallpaper and a plain colour, side by side at 3840x2160 for
-four minutes with nobody at the desktop:
+Measurements before the extra atmospheric effects, landscape lighting and meteors, against
+Plasma's own picture wallpaper and a plain colour, side by side at 3840x2160 for four minutes
+with nobody at the desktop:
 
 | | Moonlight | Picture | Plain colour |
 |---|---|---|---|
@@ -365,11 +393,13 @@ style/                the application style, in C++; needs libkf6style-dev, libk
 shared/shadow.h       the shadow of windows and menus
 wallpaper/            the live wallpaper
   package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),
-                      sky.mjs (the astronomy), config.qml (the settings page)
+                      sky.mjs (the astronomy), meteors.mjs (shooting stars), config.qml (the settings page)
   sky.frag            the shader; `build.py --shader` compiles it, and needs qt6-shader-baker
   paint.py            paints the land, the city, the clouds and the moon; build.py runs it
   make_data.py        made data/stars.png and data/figures.png from the Yale catalogue, once
   data/               those two and the compiled shader, committed
+  test/tst_wallpaper.qml  candle timing, screen crops and optional layers in the built wallpaper
+  test/check_meteors.mjs  shower directions and paths across different screens, run with node
   test/check_sky.py   the astronomy against astropy; needs node and python3-astropy
 mockup/
   desktop-at-*.png    the spec, as pictures

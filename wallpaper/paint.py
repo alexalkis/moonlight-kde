@@ -48,18 +48,25 @@ class Canvas:
         self.yy, self.xx = np.mgrid[TOP:FOOT, LEFT:LEFT + SPAN].astype(np.float32)
         self.c = np.zeros((H, SPAN, 3), np.float32)
         self.a = np.zeros((H, SPAN), np.float32)
+        self.silver = np.zeros_like(self.a)  # moonlit ridges and right-facing edges
         self.lights = np.zeros((H, SPAN, 3), np.float32)
 
     def cover(self, colour, a):
         for im in (self.c, self.lights):
             im *= (1 - a)[..., None]
+        self.silver *= 1 - a
         self.c += colour * a[..., None]
         self.a[:] = self.a * (1 - a) + a
 
-    def land(self, y, colours, depth):
+    def land(self, y, colours, depth, strength):
         a = np.clip(self.yy - y, 0, 1)
         g = np.clip((self.yy - y) / depth, 0, 1)[..., None]
         self.cover(rgb(colours[0]) * (1 - g) + rgb(colours[1]) * g, a)
+
+        # A soft wash down the face, with a much narrower highlight at the crest.
+        below = np.maximum(0, self.yy - y).astype(np.float32)
+        facing = np.clip(.70 + np.gradient(y) * .8, .25, 1)
+        self.silver += a * facing * strength * (.55 * np.exp(-below / 95) + .45 * np.exp(-below / 5))
 
     def splat(self, onto, x, y, r, colour, amount):
         R = int(r * 4) + 2; x0, y0 = int(x) - LEFT, int(y) - TOP
@@ -67,11 +74,20 @@ class Canvas:
         g = amount * np.exp(-((self.xx[sl] - x)**2 + (self.yy[sl] - y)**2) / (2 * r * r)) * self.a[sl]
         onto[sl] += g[..., None] * colour
 
-    def paste(self, im, x, y):
+    def paste(self, im, x, y, foreground=False):
         """A picture whose top left is at x, y."""
         full = Image.new('RGBA', (SPAN, H)); full.paste(im, (x - LEFT, y - TOP))
         a = np.asarray(full, np.float32) / 255
         self.cover(a[..., :3], a[..., 3])
+        # Respect the painted light on the trees, dome and cross. Leave the warm
+        # windows and floodlit stone alone. Cast a fine rim on exposed rock.
+        alpha = a[..., 3]
+        if foreground:
+            blue = np.clip((a[..., 2] - a[..., 0] - .07) * 3, 0, 1)
+            self.silver += alpha * blue * np.clip((a[..., 2] - .14) * 2.8, 0, 1)
+        else:
+            exposed = np.pad(alpha, ((3, 0), (0, 3)), mode='edge')[:-3, 3:]
+            self.silver += alpha * (1 - exposed) * .48
 
 
 LAMPS = [np.array(c, np.float32) for c in ((1, .70, .34), (1, .82, .56), (1, .56, .26), (.80, .88, 1))]
@@ -186,11 +202,59 @@ def foreground(near):
     return fg.filter(ImageFilter.GaussianBlur(.6)), gx, gb
 
 
+def vegetation(near):
+    """Clumps of scrub and fine bent grasses on the near hill, in picture coordinates."""
+    mask = Image.new('L', (SPAN, H))
+    dr = ImageDraw.Draw(mask)
+    rng = np.random.default_rng(145)
+    pick = rng.uniform
+
+    def ground(x):
+        return near[int(x)] - TOP
+
+    def twig(x, y, length, angle, depth):
+        dx, dy = length * np.sin(angle), -length * np.cos(angle)
+        dr.line((x, y, x + dx, y + dy), 255, width=max(1, round(length * .14)))
+        if depth:
+            for side in (-1, 1):
+                part = pick(.65, 1)
+                twig(x + dx * part, y + dy * part, length * pick(.52, .78),
+                     angle + side * pick(.27, .85), depth - 1)
+        else:
+            # Narrow sprays of leaves at the ends of the branches.
+            for _ in range(7):
+                u, v = x + dx + rng.normal(0, 4), y + dy + rng.normal(0, 3)
+                dr.ellipse((u - 3, v - 2, u + 3, v + 2), 255)
+
+    # Leave an opening around the chapel and a few clear stretches of skyline.
+    for centre, spread, height in ((-1780, 120, 35), (-1050, 185, 29), (-380, 156, 35),
+                                   (115, 170, 36), (425, 93, 18), (956, 120, 24),
+                                   (1280, 155, 32), (1740, 95, 15), (2010, 106, 28),
+                                   (2530, 176, 30), (3040, 95, 18), (3480, 140, 19),
+                                   (3780, 175, 36), (4330, 128, 22), (5060, 167, 31),
+                                   (5500, 143, 28)):
+        for _ in range(12):
+            x = centre - LEFT + pick(-.65, .65) * spread
+            twig(x, ground(x) + 10, height * pick(.4, 1), pick(-.85, .85), 3)
+        for _ in range(spread // 4):
+            x = centre - LEFT + pick(-1, 1) * spread
+            y, h = ground(x) + 5, pick(12, 32)
+            for _ in range(9):
+                dx, dy = pick(-.85, 1.15) * h, pick(.42, 1) * h
+                dr.polygon([(x - 2, y), (x + .36 * dx, y - .67 * dy),
+                            (x + dx, y - dy), (x + 2, y)], 255)
+    # Only the exposed upper-right leaves and blade tips catch the moon.
+    cover = np.asarray(mask.filter(ImageFilter.GaussianBlur(.7)))
+    shade = np.asarray(mask.filter(ImageFilter.GaussianBlur(2)))
+    exposed = np.pad(shade, ((3, 0), (0, 2)), mode='edge')[:-3, 2:]
+    return cover, np.minimum(cover, 255 - exposed)
+
+
 def land(out):
     cv = Canvas()
     cv.land(ridge(1690, 90, .46, 3, lambda x: -230 * np.exp(-((x - 1250) / 950)**2) - 90 * np.exp(-((x - 2500) / 600)**2)
-                  - 120 * np.exp(-((x + 1500) / 700)**2) - 110 * np.exp(-((x - 5100) / 800)**2)), P.HILLS[0], 330)
-    cv.land(ridge(1735, 70, .48, 8, lambda x: -70 * np.exp(-((x - 500) / 500)**2)), P.HILLS[1], 200)
+                  - 120 * np.exp(-((x + 1500) / 700)**2) - 110 * np.exp(-((x - 5100) / 800)**2)), P.HILLS[0], 330, .74)
+    cv.land(ridge(1735, 70, .48, 8, lambda x: -70 * np.exp(-((x - 500) / 500)**2)), P.HILLS[1], 200, .54)
     city(cv, 1752, 1960, 7200, .9, 1.9, .95, 24)
     ax, ay = 3290, 1640      # the middle of the Acropolis
     cv.c += (np.exp(-(((cv.xx - ax) / 620)**2 + ((cv.yy - ay + 90) / 230)**2)) * cv.a * .15)[..., None] * rgb(P.SKY_LIGHT['flood'])
@@ -198,9 +262,9 @@ def land(out):
     city(cv, 1935, 2060, 1500, 1.4, 2.4, .8, 25)
     near = ridge(1985, 80, .47, 14, lambda x: -120 * np.exp(-((x - 560) / 620)**2) + 35 * np.exp(-((x - 2100) / 500)**2)
                  - 95 * np.exp(-((x - 3500) / 700)**2) - 60 * np.exp(-((x + 1500) / 600)**2) - 70 * np.exp(-((x - 5300) / 600)**2))
-    cv.land(near, P.HILLS[2], 160)
+    cv.land(near, P.HILLS[2], 160, .34)
     fg, gx, gb = foreground(near)
-    cv.paste(fg, LEFT, TOP)
+    cv.paste(fg, LEFT, TOP, foreground=True)
     # a lamp, not a floodlight: it is for finding, not for noticing
     cv.splat(cv.c, gx + 42, gb - 50, 20, np.array([1, .62, .25]), .07); cv.splat(cv.c, gx + 95, gb - 22, 34, np.array([1, .58, .22]), .08)
     a = cv.a.clip(0, 1); c = cv.c / np.maximum(a, 1e-3)[..., None]
@@ -208,6 +272,10 @@ def land(out):
     byte = lambda f: (f.clip(0, 1) * 255 + .5).astype(np.uint8)
     middle = np.s_[:, -LEFT:-LEFT + 3840]
     Image.fromarray(byte(whole)).save(os.path.join(out, 'land-wide.png')); Image.fromarray(byte(whole[middle])).save(os.path.join(out, 'land.png'))
+    # The other two channels carry the optional foliage without an extra texture.
+    silver = Image.fromarray(np.dstack((byte(cv.silver), *vegetation(near))))
+    silver.save(os.path.join(out, 'silver-wide.png'))
+    silver.crop((-LEFT, 0, 3840 - LEFT, H)).save(os.path.join(out, 'silver.png'))
     lit = byte(cv.lights)[LIGHTS_TOP - TOP:LIGHTS_FOOT - TOP]
     Image.fromarray(lit).save(os.path.join(out, 'lights-wide.png')); Image.fromarray(lit[middle]).save(os.path.join(out, 'lights.png'))
 
@@ -262,10 +330,31 @@ def milky_way(out):
     grey(d, os.path.join(out, 'milky.png'))
 
 
+def clouds(out):
+    """One seamless texture. Red holds the low banks, green the swept ice fibres,
+    blue their fine, bright edges. Warp the fibres before resampling, once at build time."""
+    def field(rows, cols, seed):
+        return wrapped(512, 1024, rows, cols, 6, .56, seed, True)
+    low = wrapped(512, 1024, 6, 2, 6, .55, 21, True)
+    bank = field(4, 4, 32)
+    wind = field(3, 3, 40)
+    fibres = field(30, 4, 11)
+    y, x = np.indices(low.shape)
+    v = y + (wind - .5) * 114 + 23 * np.sin(x * 2 * np.pi / 1024)
+    i = np.floor(v).astype(int)
+    wisps = fibres[i % 512, x] * (1 - (v - i)) + fibres[(i + 1) % 512, x] * (v - i)
+    cover = np.clip((bank - .455) * 4.7, 0, 1)
+    high = cover * np.clip((wisps - .32) * 2.7, 0, 1)
+    edge = np.clip((high - np.roll(high, 3, axis=0)) * 1.8, 0, 1)
+    data = np.stack([low, high, edge], axis=-1)
+    Image.fromarray(np.pad((data * 255 + .5).astype(np.uint8),
+                           ((1, 1), (1, 1), (0, 0)), 'wrap')).save(os.path.join(out, 'clouds.png'))
+
+
 def paint(out):
     os.makedirs(out, exist_ok=True)
     land(out); moon(out); milky_way(out)
-    grey(wrapped(512, 1024, 6, 2, 6, .55, 21, True), os.path.join(out, 'clouds.png'))
+    clouds(out)
 
 
 if __name__ == '__main__':

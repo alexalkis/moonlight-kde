@@ -24,6 +24,11 @@ layout(std140, binding = 0) uniform buf {
     float moonLean;         // radians
     float moonLight;        // of its glow, 1 at full moon
     float milky, clouds, drift, planets, lights, figures;     // how much of each
+    float phaseLight, highDrift;
+    vec4 meteor;   // start, displacement in picture pixels
+    float flight, fragment;
+    float lunarRing, pulse, lightningX;
+    float corona, foliage, flame, seed;
 };
 layout(binding = 1) uniform sampler2D starMap;
 layout(binding = 2) uniform sampler2D milkyMap;
@@ -32,6 +37,8 @@ layout(binding = 4) uniform sampler2D cloudMap;
 layout(binding = 5) uniform sampler2D landMap;
 layout(binding = 6) uniform sampler2D lightsMap;
 layout(binding = 7) uniform sampler2D figureMap;
+
+layout(binding = 8) uniform sampler2D silverMap;
 
 const float SCALE = 1358.0, HORIZON = 1720.0, MOON = 92.0;
 const int CELLS = 128;                                        // as in make_data.py
@@ -89,10 +96,105 @@ float hash(vec2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
+// The extra texel on each side lets linear filtering cross the seam.
+vec3 cloudAt(vec2 uv) {
+    return textureLod(cloudMap, (fract(uv) * vec2(1024.0, 512.0) + 1.0) / vec2(1026.0, 514.0), 0.0).rgb;
+}
+
+vec2 cirrus(vec2 m) {
+    vec2 uv = vec2(m.x / 5500.0 + highDrift, (m.y + .14 * m.x) / 1950.0);
+    return cloudAt(uv).gb * (1.0 - smoothstep(770.0, 1430.0, m.y)) * clouds;
+}
+
+// A narrow warm inner edge fading out into a broad band of blue ice.
+// The radius leaves the entire ring visible around the oversized moon.
+vec3 iceRing(float r, float veil) {
+    float d = r - 276.0;
+    float edge = smoothstep(-16.0, 5.0, d);
+    float band = edge * exp(-max(d, 0.0) / 32.0);
+    vec3 tint = mix(warm.rgb, cold.rgb, smoothstep(-9.0, 14.0, d));
+    return tint * band * (.036 + .094 * phaseLight) * (.8 + .6 * veil);
+}
+
+// Smaller than the halo, with blue on the inside and a soft red outer fringe.
+// Thin cloud strengthens the bands, dense cloud veils them in the next pass.
+vec3 moonCorona(float r, float veil, float ice) {
+    float d = r - MOON;
+    float air = .52 + .85 * veil + .58 * ice;
+    float radius = d / (1.0 + .18 * veil);
+    vec3 bands = (vec3(radius) - vec3(54.0, 40.0, 27.0)) / 18.0;
+    vec3 echo = (vec3(radius) - vec3(99.0, 83.0, 69.0)) / 15.0;
+    return smoothstep(0.0, 12.0, d) * air * (.32 + .68 * phaseLight)
+         * (.19 * exp(-bands * bands) + .065 * exp(-echo * echo));
+}
+
+// Coordinates match the little chapel in paint.py. Isolate the warm panes
+// from the blue masonry and let a little of their light spill onto the walls.
+vec3 candle(vec2 m, vec3 stone) {
+    vec2 p = m - vec2(685.0, 1840.0);
+    float t = 6.283185 * flame;
+    float flutter = sin(t + seed) + .56 * sin(3.0 * t - seed) + .23 * cos(5.0 * t);
+    float strength = sin(.5 * t) * (.045 + .13 * flutter);
+    vec2 side = p + vec2(53.0, 19.0), upper = p + vec2(1.0, 96.0);
+    float spill = exp(-dot(p, p) / 2200.0) + .7 * exp(-dot(side, side) / 990.0)
+                + .4 * exp(-dot(upper, upper) / 380.0);
+    float glass = smoothstep(.04, .42, stone.r - stone.b);
+    return warm.rgb * strength * (.76 * glass + .20 * spill);
+}
+
+// Scatter light from below the skyline through the low cloud banks. Only
+// the air behind the landscape lights up, even on a narrow portrait crop.
+vec3 sheetLightning(vec2 m) {
+    vec2 p = (m - vec2(lightningX, 1550.0)) / vec2(435.0, 300.0);
+    float falloff = exp(-dot(p, p));
+    float scatter = .65;
+    if (clouds > 0.0) {
+        float bank = cloudAt(vec2(m.x / 3840.0 * .55 + drift, m.y / 2160.0 * 1.1)).r;
+        float detail = cloudAt(m / vec2(1200.0, 980.0) + vec2(drift, 0.0)).r;
+        scatter += .65 * smoothstep(.34, .72, bank + .38 * (detail - .5));
+    }
+    return pulse * falloff * scatter * (.19 * cloud.rgb + .08 * falloff * cold.rgb);
+}
+
+// Each point of the train lights up as the head passes and fades in place.
+vec3 streak(vec2 m) {
+    vec2 axis = normalize(meteor.zw);
+    vec2 delta = m - meteor.xy;
+    float x = dot(delta, axis), y = dot(delta, vec2(-axis.y, axis.x));
+    float path = length(meteor.zw);
+    if (abs(y) > 60.0 || x < -55.0 || x > path + 55.0) return vec3(0.0);
+    float t = flight / .68;
+    float since = t - x / path;
+    float width = max(.95, .63 / unit);
+    float light = smoothstep(0.0, .20, t) * (1.0 - smoothstep(.71, 1.0, t));
+    float d = length(vec2(since * path, y)) / width;
+    float head = light * (2.1 * exp(-.16 * d*d) + .42 * exp(-.012 * d*d));
+    float trail = smoothstep(0.0, .32, x / path) * (1.0 - smoothstep(.70, 1.0, x / path))
+                * smoothstep(-.008, 0.0, since) * exp(-5.4 * max(since, 0.0))
+                * (1.0 - smoothstep(1.0, 1.47, t));
+    float w = y / width;
+    trail *= .88 + .12 * sin(x * .17 + sin(x * .05));
+    vec3 shine = cold.rgb * (trail * (.82 * exp(-.52 * w*w) + .14 * exp(-.025 * w*w))) + vec3(head);
+    if (fragment > .5 && t > .48) {
+        float lag = t - .48;
+        vec2 apart = vec2((since - lag * .26) * path, y - 38.0 * lag) / width;
+        shine += cold.rgb * .92 * exp(-.22 * dot(apart, apart)) * (1.0 - smoothstep(.60, .92, t));
+    }
+    return shine;
+}
+
 void main() {
     vec2 pixel = qt_TexCoord0 * size, m = origin + pixel / unit;
     vec2 landUv = vec2((m.x - landSpan.x) / landSpan.y, (m.y - LAND_TOP) / (2160.0 - LAND_TOP));
     vec4 land = landUv.y > 0.0 ? texture(landMap, landUv) : vec4(0.0);
+    // A broad sample over the lunar disc governs the light reaching the ground.
+    float veil = 0.0;
+    if (clouds > 0.0) {
+        vec2 d = vec2(38.0, 38.0);
+        veil = .25 * (cirrus(moonAt + d).x + cirrus(moonAt - d).x
+                    + cirrus(moonAt + vec2(d.x, -d.y)).x + cirrus(moonAt + vec2(-d.x, d.y)).x);
+    }
+    float silver = phaseLight * (1.0 - .65 * veil);
     vec3 c = vec3(0.0);
     if (land.a < 0.999) {
         vec2 flat_ = vec2(m.x - 1920.0, HORIZON - m.y) / SCALE;
@@ -101,11 +203,12 @@ void main() {
         vec3 dir = v.x * rightward + v.y * upward + v.z * onward;
         c = skyColour(clamp(m.y / HORIZON, 0.0, 1.0));
 
+        c *= .90 + .14 * silver;
         float b = degrees(asin(clamp(dot(dir, GAL_POLE), -1.0, 1.0)));
         if (milky > 0.0 && abs(b) < 31.0) {
             float l = fract(atan(dot(dir, cross(GAL_POLE, GAL_CENTRE)), dot(dir, GAL_CENTRE)) / 6.2831853 + 1.0);
             vec2 uv = vec2(l * 1024.0 + 1.0, (b + 31.0) / 62.0 * 256.0 + 1.0) / vec2(1026.0, 258.0);
-            c += textureLod(milkyMap, uv, 0.0).r * milky * clamp(flat_.y * 2.2, 0.0, 1.0) * milkyColour.rgb;
+            c += textureLod(milkyMap, uv, 0.0).r * milky * (1.22 - .57 * silver) * clamp(flat_.y * 2.2, 0.0, 1.0) * milkyColour.rgb;
         }
         vec3 behindMoon = c;
 
@@ -122,7 +225,9 @@ void main() {
                 vec3 two = bytes(texelFetch(starMap, at + ivec2(1, 0), 0).rgb);
                 if (two.y < 0.5) break;
                 vec3 one = bytes(texelFetch(starMap, at, 0).rgb), d = unfold(vec4(one, two.x)) - dir;
-                lit += star(dot(d, d) * per * per, (two.y - 1.0) / 25.0 - 2.0, mix(cold.rgb, warm.rgb, two.z / 255.0), grain);
+                float mag = (two.y - 1.0) / 25.0 - 2.0;
+                lit += star(dot(d, d) * per * per, mag, mix(cold.rgb, warm.rgb, two.z / 255.0), grain)
+                     * (1.0 + (.14 - .49 * silver) * smoothstep(1.5, 5.0, mag));
             }
             if (planets > 0.0) {
                 lit += planet(planet0, planetColour0.rgb, dir, per, grain) + planet(planet1, planetColour1.rgb, dir, per, grain)
@@ -144,10 +249,14 @@ void main() {
                 lit += line * figures * figure.rgb;
             }
             c += lit * low;
+            if (flight < 1.0) c += streak(m);
         }
 
         vec3 glow = (0.34 * exp(-r / 230.0) + 0.17 * exp(-r / 900.0)) * moonLight * halo.rgb;
+        glow += veil * moonLight * .12 * exp(-r / 500.0) * halo.rgb;
         c += glow;
+        if (lunarRing > 0.0) c += iceRing(r, veil);
+        if (corona > 0.0 && r > MOON && r < 265.0) c += moonCorona(r, veil, cirrus(m).x);
         if (r < MOON + 2.0) {
             vec2 p = vec2(off.x, -off.y) / MOON;
             float rho = length(p), co = cos(moonLean), si = sin(moonLean);
@@ -164,18 +273,29 @@ void main() {
         }
 
         if (clouds > 0.0) {
-            vec2 uv = (fract(vec2(m.x / 3840.0 * 0.55 + drift, m.y / 2160.0 * 1.1)) * vec2(1024.0, 512.0) + 1.0) / vec2(1026.0, 514.0);
-            float f = clamp((textureLod(cloudMap, uv, 0.0).r - 0.50) * 3.2, 0.0, 1.0) * exp(-pow((m.y - 1180.0) / 330.0, 2.0)) * clouds;
+            vec2 ice = cirrus(m);
+            float scattering = exp(-r / 430.0);
+            c = c * (1.0 - .64 * ice.x) + (.155 * ice.x + .082 * ice.y)
+              * moonLight * (1.0 + 2.45 * scattering) * halo.rgb;
+            vec2 uv = vec2(m.x / 3840.0 * 0.55 + drift, m.y / 2160.0 * 1.1);
+            float f = clamp((cloudAt(uv).r - 0.50) * 3.2, 0.0, 1.0) * exp(-pow((m.y - 1180.0) / 330.0, 2.0)) * clouds;
             c = c * (1.0 - 0.18 * f) + f * 0.36 * cloud.rgb * (0.42 + 0.8 * moonLight * exp(-r / 1100.0));
         }
+        if (pulse > 0.0) c += sheetLightning(m);
         // the city's glow, and the Acropolis's
         c += exp(-abs(m.y - HORIZON) / 120.0) * (0.55 + 0.45 * exp(-pow((m.x - 2700.0) / 1500.0, 2.0)))
              * 0.34 * mix(0.35, 1.0, lights) * haze.rgb;
         c += exp(-(pow((m.x - 3290.0) / 620.0, 2.0) + pow((m.y - 1550.0) / 230.0, 2.0))) * 0.15 * flood.rgb;
     }
+    vec3 masks = landUv.y > 0.0 ? texture(silverMap, landUv).rgb : vec3(0.0);
+    land.rgb += masks.r * (.22 * silver - .095) * halo.rgb;
+    if (flame > 0.0 && abs(m.x - 685.0) < 120.0 && abs(m.y - 1810.0) < 120.0)
+        land.rgb += candle(m, land.rgb);
     c = land.rgb + c * (1.0 - land.a);
     if (lights > 0.0 && m.y > LIGHTS_TOP && m.y < LIGHTS_FOOT)
         c += texture(lightsMap, vec2(landUv.x, (m.y - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP))).rgb * lights;
+    if (foliage > 0.0)
+        c = mix(c, sky0.rgb, masks.g) + masks.b * (.035 + .19 * silver) * halo.rgb;
 
     vec2 corner = qt_TexCoord0 * 2.0 - 1.0;
     c *= 1.0 - 0.10 * dot(corner, corner);

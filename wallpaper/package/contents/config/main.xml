@@ -33,6 +33,12 @@
     <entry name="Planets" type="Bool"><default>true</default></entry>
     <entry name="CityLights" type="Bool"><default>true</default></entry>
     <entry name="Clouds" type="Bool"><default>true</default></entry>
+    <entry name="ShootingStars" type="Bool"><default>true</default></entry>
+    <entry name="LunarHalo" type="Bool"><default>false</default></entry>
+    <entry name="LunarCorona" type="Bool"><default>false</default></entry>
+    <entry name="ForegroundVegetation" type="Bool"><default>false</default></entry>
+    <entry name="ChapelCandlelight" type="Bool"><default>false</default></entry>
+    <entry name="DistantLightning" type="Bool"><default>false</default></entry>
     <entry name="Constellations" type="Bool"><default>false</default></entry>
   </group>
 </kcfg>

@@ -56,6 +56,13 @@ WallpaperItem {
         planets: root.configuration.Planets
         cityLights: root.configuration.CityLights
         clouds: root.configuration.Clouds
+        lunarHalo: root.configuration.LunarHalo
+        lunarCorona: root.configuration.LunarCorona
+        vegetation: root.configuration.ForegroundVegetation
+        readonly property bool live: root.configuration.RealTime && !root.resting
+        candlelight: root.configuration.ChapelCandlelight && live
+        shootingStars: root.configuration.ShootingStars && live
+        distantLightning: root.configuration.DistantLightning && live
         constellations: root.configuration.Constellations
     }
 }

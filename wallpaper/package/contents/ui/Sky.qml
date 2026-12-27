@@ -1,4 +1,5 @@
 import QtQuick
+import "meteors.mjs" as Meteors
 import "sky.mjs" as Astro
 import "colours.mjs" as Colours
 
@@ -15,6 +16,12 @@ Item {
     property bool planets: true
     property bool cityLights: true
     property bool clouds: true
+    property bool shootingStars: false
+    property bool lunarHalo: false
+    property bool lunarCorona: false
+    property bool vegetation: false
+    property bool candlelight: false
+    property bool distantLightning: false
     property bool constellations: false
     readonly property bool broken: GraphicsInfo.api === GraphicsInfo.Software || effect.status === ShaderEffect.Error
 
@@ -38,11 +45,88 @@ Item {
     function direction(v) { return Qt.vector3d(v[0], v[1], v[2]) }
     function wanderer(i) { return wanderers ? Qt.vector4d(...wanderers[i]) : Qt.vector4d(0, 0, 0, 9) }
 
+    // Count only visible sky updates. Hiding the desktop suspends the wait
+    // and cancels current effects. No animation clock runs between events.
+    property real waitSeconds: 480 + Math.random() * 720
+    property double previousTime: 0
+    property real flight: 1
+    property vector4d track
+    property bool fragment: false
+    readonly property bool observing: shootingStars && !broken && visible
+    readonly property bool storm: distantLightning && !broken && visible
+    property real lightningWait: 60 + Math.random() * 120
+    property real lightningX: 0
+    property real pulse: 0
+    // Narrow screens crop the chapel out. Only wake the timer for a short
+    // flutter while the chapel is in view, then leave the windows steady.
+    readonly property bool chapelVisible: candlelight && !broken && visible && fromX < 780
+    property int candleStep: 0
+    property real candleSeed: 0
+    property real candleWait: 0
+    onChapelVisibleChanged: if (!chapelVisible) candleStep = 0
+    Timer {
+        interval: 110
+        repeat: true
+        running: sky.chapelVisible && sky.candleStep > 0
+        onTriggered: sky.candleStep = (sky.candleStep + 1) % 16
+    }
+    onStormChanged: if (!storm) flash.stop()
+    onObservingChanged: if (!observing) streak.stop()
+    onNowChanged: {
+        const elapsed = (now - previousTime) / 1000
+        previousTime = now
+        if (elapsed <= 0 || elapsed > 15) return
+        if (chapelVisible && !candleStep) {
+            candleWait -= elapsed
+            if (candleWait <= 0) {
+                candleWait = 15 + Math.random() * 25
+                candleSeed = Math.random() * 6.283185
+                candleStep = 1
+            }
+        }
+        if (storm) {
+            lightningWait -= elapsed
+            if (lightningWait <= 0 && !streak.running) {
+                lightningWait = 720 + Math.random() * 960
+                lightningX = fromX + wide * (.18 + .52 * Math.random())
+                flash.start()
+                return
+            }
+        }
+        if (!observing || flash.running) return
+        const radiant = Meteors.shower(now, view)
+        waitSeconds -= elapsed * (radiant ? 4 : 1)
+        if (waitSeconds > 0) return
+        const path = Meteors.track(fromX, fromY, wide, radiant)
+        if (!path) return
+        waitSeconds = 480 + Math.random() * 720
+        track = Qt.vector4d(...path)
+        fragment = Math.random() < .18
+        streak.duration = 900 + Math.round(600 * Math.random())
+        streak.start()
+    }
+    // One muted sheet of light with a slower afterglow, behind the hills.
+    SequentialAnimation {
+        id: flash
+        NumberAnimation { target: sky; property: "pulse"; from: 0; to: 1; duration: 140; easing.type: Easing.OutQuad }
+        NumberAnimation { target: sky; property: "pulse"; from: 1; to: 0; duration: 850; easing.type: Easing.OutCubic }
+        onStopped: sky.pulse = 0
+    }
+    NumberAnimation {
+        id: streak
+        target: sky
+        property: "flight"
+        from: 0
+        to: 1
+        onStopped: sky.flight = 1
+    }
+
     Image { id: stars; source: "../images/stars.png"; visible: false; smooth: false }
     Image { id: milky; source: "../images/milky.png"; visible: false }
     Image { id: moonFace; source: "../images/moon.png"; visible: false; mipmap: true }
     Image { id: cloudBank; source: "../images/clouds.png"; visible: false }
     Image { id: land; source: sky.panorama ? "../images/land-wide.png" : "../images/land.png"; visible: false; mipmap: true }
+    Image { id: silver; source: sky.panorama ? "../images/silver-wide.png" : "../images/silver.png"; visible: false; mipmap: true }
     Image { id: city; source: !sky.cityLights ? "" : sky.panorama ? "../images/lights-wide.png" : "../images/lights.png"; visible: false; mipmap: true }
     Image { id: lines; source: sky.constellations ? "../images/figures.png" : ""; visible: false; smooth: false }
 
@@ -96,6 +180,18 @@ Item {
         property real moonLight: 0.6 + 0.4 * Astro.moonLit(sky.age)
         property real moonLean: Astro.moonLean(sky.latitude, sky.looking) * Math.PI / 180
 
+        property real phaseLight: Astro.moonLit(sky.age)
+        property real highDrift: (sky.now / 43000000) % 1
+        property vector4d meteor: sky.track
+        property real flight: sky.flight
+        property real fragment: sky.fragment ? 1 : 0
+        property real lunarRing: sky.lunarHalo ? 1 : 0
+        property real corona: sky.lunarCorona ? 1 : 0
+        property real foliage: sky.vegetation ? 1 : 0
+        property real flame: sky.candleStep / 16
+        property real seed: sky.candleSeed
+        property real pulse: sky.storm ? sky.pulse : 0
+        property real lightningX: sky.lightningX
         property real milky: sky.milkyWay * 1.35
         property real clouds: sky.clouds ? 1 : 0
         // They move only when the sky does: some 6 pixels of a 4K screen a minute.
@@ -108,6 +204,7 @@ Item {
         property var milkyMap: milky
         property var moonMap: moonFace
         property var cloudMap: cloudBank
+        property var silverMap: silver
         property var landMap: land
         property var lightsMap: sky.cityLights ? city : stars
         property var figureMap: sky.constellations ? lines : stars
