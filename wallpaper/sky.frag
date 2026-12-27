@@ -17,6 +17,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 landSpan;          // where the land picture starts, and how wide it is
     vec4 sky0, sky1, sky2, sky3, sky4, sky5;
     vec4 halo, milkyColour, haze, flood, cloud, cold, warm, earthshine, figure;
+    vec4 eclipseColour, nebulaColour;
     vec4 planet0, planet1, planet2, planet3, planet4;                 // xyz, and the magnitude
     vec4 planetColour0, planetColour1, planetColour2, planetColour3, planetColour4;
     vec2 moonAt;
@@ -29,6 +30,8 @@ layout(std140, binding = 0) uniform buf {
     float flight, fragment;
     float lunarRing, pulse, lightningX;
     float corona, foliage, flame, seed;
+    vec4 eclipseShadow;     // center xy and umbra/penumbra radii, in lunar radii
+    float eclipseBlood;     // 0 outside umbra, 1 at totality
 };
 layout(binding = 1) uniform sampler2D starMap;
 layout(binding = 2) uniform sampler2D milkyMap;
@@ -99,6 +102,76 @@ float hash(vec2 p) {
 // The extra texel on each side lets linear filtering cross the seam.
 vec3 cloudAt(vec2 uv) {
     return textureLod(cloudMap, (fract(uv) * vec2(1024.0, 512.0) + 1.0) / vec2(1026.0, 514.0), 0.0).rgb;
+}
+
+// Naked-eye deep-sky objects in J2000 coordinates: early-rejected by a single dot product.
+vec3 dsoNebula(vec3 dir, vec3 pos, vec3 maj, vec3 mn, vec2 rad, float cosLim, float gain) {
+    if (dot(dir, pos) <= cosLim) return vec3(0.0);
+    vec3 d = dir - pos;
+    vec2 uv = vec2(dot(d, maj), dot(d, mn)) / rad;
+    float r2 = dot(uv, uv), r = sqrt(r2);
+    float wisp = 0.72 + 0.56 * cloudAt(uv * 0.26 + pos.xy * 1.9).r;
+    float core = exp(-r2 * 4.8);
+    float veil = exp(-r * 1.65) * wisp;
+    vec3 inner = mix(nebulaColour.rgb, warm.rgb, 0.22);
+    vec3 outer = mix(milkyColour.rgb, nebulaColour.rgb, 0.38);
+    return (inner * core * 0.65 + outer * veil * 0.38) * gain;
+}
+
+vec3 dsoGalaxy(vec3 dir, vec3 pos, vec3 maj, vec3 mn, vec2 rad, float cosLim, float gain) {
+    if (dot(dir, pos) <= cosLim) return vec3(0.0);
+    vec3 d = dir - pos;
+    vec2 uv = vec2(dot(d, maj), dot(d, mn)) / rad;
+    float r2 = dot(uv, uv), r = sqrt(r2);
+    float core = exp(-r2 * 13.0);
+    float disc = exp(-r * 1.95);
+    vec3 nucleus = mix(warm.rgb, vec3(1.0), 0.45);
+    vec3 arms = mix(cold.rgb, milkyColour.rgb, 0.35);
+    return (nucleus * core * 0.72 + arms * disc * 0.32) * gain;
+}
+
+vec3 dsoCloud(vec3 dir, vec3 pos, vec3 maj, vec3 mn, vec2 rad, float cosLim, float gain, float bar) {
+    if (dot(dir, pos) <= cosLim) return vec3(0.0);
+    vec3 d = dir - pos;
+    vec2 uv = vec2(dot(d, maj), dot(d, mn)) / rad;
+    float r = length(uv);
+    float tex = 0.55 + 0.85 * cloudAt(uv * 0.28 + pos.xy * 1.7).r;
+    float haloBody = exp(-r * r * 1.35) * tex;
+    float centralBar = bar * exp(-(uv.x * uv.x * 2.2 + uv.y * uv.y * 11.0)) * (0.75 + 0.45 * tex);
+    return mix(milkyColour.rgb, cold.rgb, 0.42) * (haloBody * 0.32 + centralBar * 0.28) * gain;
+}
+
+vec3 dsoCluster(vec3 dir, vec3 pos, vec3 maj, vec3 mn, vec2 rad, float cosLim, float gain, vec3 tint, float wispy) {
+    if (dot(dir, pos) <= cosLim) return vec3(0.0);
+    vec3 d = dir - pos;
+    vec2 uv = vec2(dot(d, maj), dot(d, mn)) / rad;
+    float r2 = dot(uv, uv);
+    float modTex = mix(1.0, 0.68 + 0.64 * cloudAt(uv * 0.34 + pos.xy * 2.3).r, wispy);
+    float body = (0.55 * exp(-r2 * 5.2) + 0.45 * exp(-r2 * 1.45)) * modTex;
+    return tint * body * gain;
+}
+
+vec3 deepSky(vec3 dir) {
+    vec3 outCol = vec3(0.0);
+    // M42 Orion Nebula & M45 Pleiades (prominent in the winter Athens view)
+    outCol += dsoNebula(dir, vec3(0.107142, 0.989795, -0.093952), vec3(-0.488340, 0.134701, 0.862195), vec3(-0.866051, 0.046496, -0.497788), vec2(0.01257, 0.00977), 0.999466, 0.40);
+    outCol += dsoCluster(dir, vec3(0.500434, 0.763289, 0.408601), vec3(-0.663252, 0.641334, -0.385729), vec3(0.556473, 0.077974, -0.827199), vec2(0.01833, 0.01396), 0.998865, 0.26, cold.rgb, 0.75);
+    // M31 Andromeda Galaxy
+    outCol += dsoGalaxy(dir, vec3(0.738589, 0.139358, 0.659595), vec3(-0.637287, 0.463453, 0.615692), vec3(0.219890, 0.875095, -0.431112), vec2(0.03054, 0.00908), 0.996848, 0.34);
+    // Large & Small Magellanic Clouds + Tarantula Nebula (southern hemisphere)
+    outCol += dsoCloud(dir, vec3(0.054761, 0.341658, -0.938228), vec3(-0.317689, -0.884847, -0.340762), vec3(0.946612, -0.316725, -0.060086), vec2(0.07679, 0.05760), 0.980133, 0.42, 1.0);
+    outCol += dsoNebula(dir, vec3(0.033093, 0.355183, -0.934211), vec3(0.086667, 0.930182, 0.356722), vec3(-0.995688, 0.092770, 0.000000), vec2(0.00733, 0.00628), 0.999818, 0.26);
+    outCol += dsoCloud(dir, vec3(0.287440, 0.067350, -0.955428), vec3(0.496462, 0.842583, 0.208755), vec3(-0.819087, 0.534339, -0.208755), vec2(0.03840, 0.02094), 0.995021, 0.34, 0.0);
+    // M8 Lagoon & NGC 3372 Carina Nebulae
+    outCol += dsoNebula(dir, vec3(0.015101, -0.910703, -0.412787), vec3(0.983484, 0.087998, -0.158164), vec3(-0.180364, 0.403580, -0.896990), vec2(0.01361, 0.00873), 0.999374, 0.28);
+    outCol += dsoNebula(dir, vec3(-0.475395, 0.161236, -0.864871), vec3(0.206680, -0.935082, -0.287932), vec3(0.855151, 0.315633, -0.411209), vec2(0.02007, 0.01484), 0.998639, 0.32);
+    // Omega Centauri, 47 Tucanae, M44 Beehive, Perseus Double Cluster
+    vec3 starCloud = mix(cold.rgb, warm.rgb, 0.32);
+    outCol += dsoCluster(dir, vec3(-0.627965, -0.249860, -0.737041), vec3(-0.684824, -0.272483, 0.675848), vec3(0.369698, -0.929152, 0.000000), vec2(0.00803, 0.00803), 0.999782, 0.28, starCloud, 0.0);
+    outCol += dsoCluster(dir, vec3(0.305973, 0.032289, -0.951492), vec3(0.946238, 0.099854, 0.307672), vec3(-0.104945, 0.994478, 0.000000), vec2(0.00628, 0.00628), 0.999867, 0.24, starCloud, 0.0);
+    outCol += dsoCluster(dir, vec3(-0.606537, 0.720286, 0.336602), vec3(0.216813, -0.257474, 0.941647), vec3(-0.764921, -0.644124, 0.000000), vec2(0.01484, 0.01309), 0.999256, 0.18, cold.rgb, 0.25);
+    outCol += dsoCluster(dir, vec3(0.443646, 0.312378, 0.839999), vec3(-0.231515, 0.945420, -0.229308), vec3(0.865782, 0.092741, -0.491752), vec2(0.01257, 0.00733), 0.999466, 0.20, cold.rgb, 0.25);
+    return outCol;
 }
 
 vec2 cirrus(vec2 m) {
@@ -210,6 +283,9 @@ void main() {
             vec2 uv = vec2(l * 1024.0 + 1.0, (b + 31.0) / 62.0 * 256.0 + 1.0) / vec2(1026.0, 258.0);
             c += textureLod(milkyMap, uv, 0.0).r * milky * (1.22 - .57 * silver) * clamp(flat_.y * 2.2, 0.0, 1.0) * milkyColour.rgb;
         }
+        if (milky > 0.0 && v.y > 0.0) {
+            c += deepSky(dir) * milky * (1.22 - .57 * silver) * clamp(asin(v.y) * 5.0, 0.1, 1.0);
+        }
         vec3 behindMoon = c;
 
         vec2 off = m - moonAt;
@@ -252,8 +328,9 @@ void main() {
             if (flight < 1.0) c += streak(m);
         }
 
-        vec3 glow = (0.34 * exp(-r / 230.0) + 0.17 * exp(-r / 900.0)) * moonLight * halo.rgb;
-        glow += veil * moonLight * .12 * exp(-r / 500.0) * halo.rgb;
+        vec3 haloTint = mix(halo.rgb, eclipseColour.rgb, 0.72 * eclipseBlood);
+        vec3 glow = (0.34 * exp(-r / 230.0) + 0.17 * exp(-r / 900.0)) * moonLight * haloTint;
+        glow += veil * moonLight * .12 * exp(-r / 500.0) * haloTint;
         c += glow;
         if (lunarRing > 0.0) c += iceRing(r, veil);
         if (corona > 0.0 && r > MOON && r < 265.0) c += moonCorona(r, veil, cirrus(m).x);
@@ -263,20 +340,48 @@ void main() {
             p /= max(rho, 1.0);
             // On the moon's own face: east, north, and towards us.
             vec3 n = vec3(p.x * co + p.y * si, p.y * co - p.x * si, sqrt(max(0.0, 1.0 - dot(p, p))));
-            vec3 ground = texture(moonMap, vec2(n.x, -n.y) * 0.496 + 0.5).rgb / 0.9;
-            float sun = n.x * sin(moonAge) - n.z * cos(moonAge);
-            float day = smoothstep(-0.03, 0.05, sun) * mix(1.0, 0.72 + 0.28 * clamp(sun * 1.4, 0.0, 1.0), abs(sin(moonAge)));
+            vec3 mdata = texture(moonMap, vec2(n.x, -n.y) * 0.496 + 0.5).rgb;
+            float alb = mdata.r;
+            float tone = (0.64 + 0.42 * pow(alb, 0.85)) * (1.0 - 0.10 * pow(min(rho, 1.0), 6.0));
+            vec3 ground = tone * mix(vec3(0.90, 0.94, 1.06), vec3(1.0, 0.985, 0.945), alb);
+
+            // Grazing crater relief along the terminator; vanishes at full moon (opposition surge).
+            vec3 sunDir = vec3(sin(moonAge), 0.0, -cos(moonAge));
+            float sunSmooth = dot(n, sunDir);
+            vec2 slope = (mdata.gb * 2.0 - 1.0) * 0.48;
+            vec3 nBump = normalize(n + vec3(slope.x, slope.y, -(slope.x * n.x + slope.y * n.y) / max(n.z, 0.30)));
+            float sunRelief = dot(nBump, sunDir);
+            float reliefBand = smoothstep(-0.10, 0.06, sunSmooth) * (1.0 - smoothstep(0.50, 0.92, sunSmooth));
+            float sun = mix(sunSmooth, sunRelief, 0.28 * reliefBand);
+            float slant = abs(sin(moonAge));
+            float day = smoothstep(-0.028, 0.058, sun) * mix(1.0, 0.72 + 0.28 * clamp(sun * 1.4, 0.0, 1.0), slant);
+            float micro = 1.0 + clamp(sunRelief - sunSmooth, -0.32, 0.32) * 0.95 * slant * smoothstep(-0.02, 0.10, sunSmooth) * (1.0 - smoothstep(0.45, 0.92, sunSmooth));
             day = mix(day, 1.0, smoothstep(0.97, 0.99, -cos(moonAge)));     // at full, right to the edge
+
+            vec3 litFace = ground * micro;
+            // Earth's penumbra and copper-amber umbra during a real lunar eclipse.
+            if (eclipseShadow.x < 50.0) {
+                float sd = length(n.xy - eclipseShadow.xy);
+                float pen = 1.0 - smoothstep(eclipseShadow.z - 0.10, eclipseShadow.w, sd);
+                litFace *= mix(vec3(1.0), vec3(0.84, 0.73, 0.64), pen * 0.52);
+                float umbra = 1.0 - smoothstep(eclipseShadow.z - 0.18, eclipseShadow.z + 0.14, sd);
+                float depth = clamp(1.0 - sd / max(eclipseShadow.z, 0.1), 0.0, 1.0);
+                vec3 copper = mix(vec3(0.62, 0.27, 0.12), vec3(0.24, 0.075, 0.042), pow(depth, 0.85));
+                // Subtle turquoise-slate ozone fringe along the edge of Earth's umbra.
+                float ozone = exp(-pow((sd - eclipseShadow.z) / 0.13, 2.0));
+                vec3 shaded = ground * copper + behindMoon * 0.35 + glow * 0.35;
+                litFace = mix(litFace, shaded, umbra) + ground * vec3(0.06, 0.11, 0.14) * ozone * 0.45;
+            }
             // The dark side is behind the same air as the sky, so it is never darker than it.
             vec3 night = behindMoon + glow * 0.8 + ground * earthshine.rgb * 0.115 * (1.0 + cos(moonAge));
-            c = mix(c, ground * day + night * (1.0 - day), clamp((1.0 - rho) * MOON * unit + 0.5, 0.0, 1.0));
+            c = mix(c, litFace * day + night * (1.0 - day), clamp((1.0 - rho) * MOON * unit + 0.5, 0.0, 1.0));
         }
 
         if (clouds > 0.0) {
             vec2 ice = cirrus(m);
             float scattering = exp(-r / 430.0);
             c = c * (1.0 - .64 * ice.x) + (.155 * ice.x + .082 * ice.y)
-              * moonLight * (1.0 + 2.45 * scattering) * halo.rgb;
+              * moonLight * (1.0 + 2.45 * scattering) * haloTint;
             vec2 uv = vec2(m.x / 3840.0 * 0.55 + drift, m.y / 2160.0 * 1.1);
             float f = clamp((cloudAt(uv).r - 0.50) * 3.2, 0.0, 1.0) * exp(-pow((m.y - 1180.0) / 330.0, 2.0)) * clouds;
             c = c * (1.0 - 0.18 * f) + f * 0.36 * cloud.rgb * (0.42 + 0.8 * moonLight * exp(-r / 1100.0));

@@ -69,7 +69,7 @@ SKY     = ((0, '#070a1c'), (.30, '#0d1230'), (.58, '#1a1f4a'), (.80, '#35305f'),
 SKY_LIGHT = dict(        # light that is added to it; how much is in Sky.qml
     halo='#9eb3ff', milky='#7a8cff', haze='#ff8b34', flood='#ff9144', cloud='#a39cff',
     cold='#b8d1ff', warm='#ffc280',           # the bluest star, and the reddest
-    earthshine='#859edb', figure=MOON)
+    earthshine='#859edb', figure=MOON, eclipse='#d86b3a', nebula=VISITED)
 PLANETS = ('#d9cbb8', '#fff6df', '#ff9a5c', '#fff0d2', '#f3d9a0')   # Mercury to Saturn
 HILLS   = (('#3a3562', '#6a4c69'), ('#2a2850', '#50395a'), ('#11132c', '#090b1b'))   # far to near, top to foot
 ROCK    = '#1b1a38'      # the Acropolis's, unlit

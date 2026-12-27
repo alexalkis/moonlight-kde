@@ -62,9 +62,41 @@ for t, r, name in zip(times, out, DATES):
                 truth = np.array([math.cos(alt) * math.sin(az), math.sin(alt), math.cos(alt) * math.cos(az)])
                 note('stars', angle(axes @ unit(ra, dec), truth), .03, f'{star}, {place}, {name}, looking {looking}')
 
+ECLIPSES = [
+    ('2025-03-14T06:58', 'total'),
+    ('2025-09-07T18:11', 'total'),
+    ('2025-09-07T17:00', 'partial'),
+    ('2026-03-03T11:33', 'total'),
+    ('2026-08-28T04:13', 'deep'),
+    ('2027-02-20T23:13', 'penumbral'),
+    ('2028-12-31T16:52', 'total'),
+    ('2026-12-24T01:28', 'none'),
+]
+ec_times = [Time(d) for d, _ in ECLIPSES]
+ec_ask = [round(t.unix * 1000) for t in ec_times]
+ec_out = json.loads(subprocess.run(['node', '--input-type=module', '-e', f'''
+import * as S from {json.dumps(os.path.realpath(SKY))};
+console.log(JSON.stringify({json.dumps(ec_ask)}.map(ms => S.lunarEclipse(ms))));
+'''], capture_output=True, text=True, check=True).stdout)
+for (name, kind), t, r in zip(ECLIPSES, ec_times, ec_out):
+    sun, moon = get_body('sun', t), get_body('moon', t)
+    s_ec, m_ec = sun.geocentrictrueecliptic, moon.geocentrictrueecliptic
+    dlon = ((m_ec.lon.deg - s_ec.lon.deg) % 360) - 180
+    mlat = m_ec.lat.deg
+    rm = math.degrees(math.asin(1737.4 / m_ec.distance.km))
+    tx, ty = -dlon * math.cos(math.radians(mlat)) / rm, -mlat / rm
+    if kind == 'none':
+        assert r['dim'] == 0 and r['blood'] == 0, f'false eclipse on {name}: {r}'
+    else:
+        note('lunar eclipse shadow', math.hypot(r['x'] - tx, r['y'] - ty) * rm, .05, name)
+        if kind == 'total': assert r['blood'] > .99 and r['dim'] > .99, f'expected total on {name}: {r}'
+        elif kind == 'partial': assert .2 < r['blood'] < .8, f'expected partial on {name}: {r}'
+        elif kind == 'deep': assert .85 < r['blood'] < 1.0, f'expected deep partial on {name}: {r}'
+        elif kind == 'penumbral': assert r['dim'] > .1 and r['blood'] == 0, f'expected penumbral on {name}: {r}'
+
 bad = False
 for what, (value, limit, where) in worst.items():
     bad |= value > limit
     print(f"{'FAIL' if value > limit else 'ok  '} {what:24} at worst {value:.4f} (limit {limit}): {where}")
-print(len(DATES), 'dates,', len(PLACES), 'places,', len(STARS), 'stars')
+print(len(DATES), 'dates,', len(PLACES), 'places,', len(STARS), 'stars,', len(ECLIPSES), 'eclipses')
 sys.exit(int(bad))

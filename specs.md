@@ -258,8 +258,20 @@ and 81 constellation figures.
   bearing from 0 to 359. East is the default. The land is the same whichever way it is: only the sky
   turns. Mpalitsa's title looks south, so that is the choice that resembles it. The mock-up looks a
   little north of east: at 78, on its date, this is its sky, with one difference: the Milky Way is where
-  it really is, and the bright patch the mock-up had over the Acropolis is gone.
-- **The moon** stays at the upper right (§2). Its phase is real, and the dark side has earthshine. At new
+  it really is, and the bright patch the mock-up had over the Acropolis is gone. Naked-eye deep-sky
+  objects sit in their true places — the Orion Nebula, Pleiades, Andromeda Galaxy, Lagoon and Carina
+  nebulae, the Large and Small Magellanic Clouds, Omega Centauri, 47 Tucanae, the Beehive and the
+  Perseus Double Cluster — and follow the Milky Way slider and moonlight washout.
+  The slider defaults to 22%. At 80% lunar illumination or higher, the strength drops
+  to 12% by default. As Earth's umbra covers 0%, 25%, 50%, 80% and 100% of the Moon,
+  strength rises through 12%, 22%, 32%, 45% and 62%, interpolating linearly between
+  points and retracing them as the shadow retreats. Custom settings scale proportionally
+  up to 100%, and zero stays off.
+- **The moon** stays at the upper right (§2). Its phase is real, and the dark side has earthshine.
+  Tangent slopes packed into `moon.png` give craters and highland scarps grazing relief along crescent
+  and quarter terminators while fading away at full moon. During real penumbral, partial and total
+  lunar eclipses, Earth's curved shadow sweeps across the disc in copper-amber with a faint ozone
+  fringe, warming the lunar glow and letting the stars and Milky Way emerge during totality. At new
   moon a thin crescent is left, and the glow never falls under 60%, because the theme's light has to
   come from somewhere. Its tilt depends on the latitude and on which way the sky looks: as it rises,
   looking east; as it sets, looking west; upright between. In Sydney it is the other way up.

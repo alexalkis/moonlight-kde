@@ -12,7 +12,7 @@ Item {
     property real latitude: 37.98
     property real longitude: 23.73
     property real looking: 90           // which way: 0 north, 90 east
-    property real milkyWay: 0.62        // 0 to 1
+    property real milkyWay: 0.22        // base strength, 0 to 1
     property bool planets: true
     property bool cityLights: true
     property bool clouds: true
@@ -41,6 +41,24 @@ Item {
     readonly property var view: Astro.view(now, latitude, longitude, looking)
     readonly property var wanderers: planets ? Astro.planets(now) : null
     readonly property real age: Astro.moonAge(now)
+    readonly property real illumination: Astro.moonLit(age)
+    readonly property var eclipse: Astro.lunarEclipse(now)
+
+    readonly property real effectiveMilkyWay: milkyWayStrength(illumination, eclipse.blood)
+
+    function milkyWayStrength(lit, coverage = 0) {
+        if (lit < 0.8) return milkyWay
+        // Interpolate by the fraction of the Moon inside Earth's umbra.
+        // The 25% point (22) falls halfway along the first segment.
+        let percent
+        if (coverage <= 0.5)
+            percent = 12 + (32 - 12) * coverage / 0.5
+        else if (coverage <= 0.8)
+            percent = 32 + (45 - 32) * (coverage - 0.5) / 0.3
+        else
+            percent = 45 + (62 - 45) * (coverage - 0.8) / 0.2
+        return Math.min(1, milkyWay * percent / 22)
+    }
 
     function direction(v) { return Qt.vector3d(v[0], v[1], v[2]) }
     function wanderer(i) { return wanderers ? Qt.vector4d(...wanderers[i]) : Qt.vector4d(0, 0, 0, 9) }
@@ -160,6 +178,8 @@ Item {
         property color warm: Colours.warm
         property color earthshine: Colours.earthshine
         property color figure: Colours.figure
+        property color eclipseColour: Colours.eclipse
+        property color nebulaColour: Colours.nebula
 
         property vector4d planet0: sky.wanderer(0)
         property vector4d planet1: sky.wanderer(1)
@@ -177,10 +197,12 @@ Item {
         readonly property real thread: 24
         property point moonAt: Qt.point(sky.fromX + sky.wide - 340, sky.fromY + 330)
         property real moonAge: Math.max(thread, Math.min(360 - thread, sky.age)) * Math.PI / 180
-        property real moonLight: 0.6 + 0.4 * Astro.moonLit(sky.age)
+        property real moonLight: 0.6 + 0.4 * sky.illumination * (1 - 0.85 * sky.eclipse.dim)
         property real moonLean: Astro.moonLean(sky.latitude, sky.looking) * Math.PI / 180
 
-        property real phaseLight: Astro.moonLit(sky.age)
+        property real phaseLight: sky.illumination * (1 - 0.88 * sky.eclipse.dim)
+        property vector4d eclipseShadow: Qt.vector4d(sky.eclipse.x, sky.eclipse.y, sky.eclipse.umbra, sky.eclipse.penumbra)
+        property real eclipseBlood: sky.eclipse.blood
         property real highDrift: (sky.now / 43000000) % 1
         property vector4d meteor: sky.track
         property real flight: sky.flight
@@ -192,7 +214,7 @@ Item {
         property real seed: sky.candleSeed
         property real pulse: sky.storm ? sky.pulse : 0
         property real lightningX: sky.lightningX
-        property real milky: sky.milkyWay * 1.35
+        property real milky: sky.effectiveMilkyWay * 1.35
         property real clouds: sky.clouds ? 1 : 0
         // They move only when the sky does: some 6 pixels of a 4K screen a minute.
         property real drift: (sky.now / 70e6) % 1

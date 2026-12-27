@@ -48,6 +48,65 @@ export function moonAge(ms) {
 
 export function moonLit(age) { return (1 - cos(age * RAD)) / 2; }
 
+// Fraction of a unit circle covered by a circle of radius R at distance d.
+function discOverlap(d, R) {
+    if (d >= R + 1) return 0;
+    if (d <= R - 1) return 1;
+    const a1 = Math.acos(Math.max(-1, Math.min(1, (d * d + 1 - R * R) / (2 * d))));
+    const a2 = Math.acos(Math.max(-1, Math.min(1, (d * d + R * R - 1) / (2 * d * R))));
+    const k = Math.max(0, (-d + 1 + R) * (d + 1 - R) * (d - 1 + R) * (d + 1 + R));
+    return (a1 + R * R * a2 - 0.5 * sqrt(k)) / Math.PI;
+}
+
+// Earth's umbra and penumbra relative to the moon, in lunar radii (east +x, north +y).
+// Meeus chapters 25 and 47; accurate to ~0.02° in elongation and latitude.
+export function lunarEclipse(ms) {
+    const t = (daysSince2000(ms) + 69.2 / 86400) / 36525, t2 = t * t;
+    const D = wrap(297.8501921 + 445267.1114034 * t - 0.0018819 * t2) * RAD;
+    if (Math.abs(wrap(D / RAD - 180 + 180) - 180) > 10)
+        return { x: 99, y: 99, umbra: 2.65, penumbra: 4.7, dim: 0, blood: 0 };
+    const Lp = 218.3164477 + 481267.88123421 * t - 0.0015786 * t2;
+    const M = wrap(357.5291092 + 35999.0502909 * t - 0.0001536 * t2) * RAD;
+    const Mp = wrap(134.9633964 + 477198.8675055 * t + 0.0087414 * t2) * RAD;
+    const F = wrap(93.2720950 + 483202.0175233 * t - 0.0036539 * t2) * RAD;
+    const E = 1 - 0.002516 * t - 0.0000074 * t2;
+
+    const sunLon = 280.46646 + 36000.76983 * t + 0.0003032 * t2
+        + (1.914602 - 0.004817 * t) * sin(M) + 0.019993 * sin(2 * M) + 0.000289 * sin(3 * M);
+    const moonLon = Lp
+        + 6.288774 * sin(Mp) + 1.274027 * sin(2 * D - Mp) + 0.658314 * sin(2 * D)
+        + 0.213618 * sin(2 * Mp) - 0.185116 * E * sin(M) - 0.114332 * sin(2 * F)
+        + 0.058793 * sin(2 * D - 2 * Mp) + 0.057066 * E * sin(2 * D - M - Mp)
+        + 0.053322 * sin(2 * D + Mp) + 0.045758 * E * sin(2 * D - M)
+        - 0.040923 * E * sin(M - Mp) - 0.034720 * sin(D) - 0.030383 * E * sin(M + Mp)
+        + 0.015327 * sin(2 * D - 2 * F) - 0.012528 * sin(Mp + 2 * F) + 0.010980 * sin(Mp - 2 * F)
+        + 0.010675 * sin(4 * D - Mp) + 0.010034 * sin(3 * Mp);
+    const moonLat = 5.128122 * sin(F) + 0.280602 * sin(Mp + F) + 0.277693 * sin(Mp - F)
+        + 0.173237 * sin(2 * D - F) + 0.055413 * sin(2 * D - Mp + F) + 0.046271 * sin(2 * D - Mp - F)
+        + 0.032573 * sin(2 * D + F) + 0.017198 * sin(2 * Mp + F) + 0.009266 * sin(2 * D + Mp - F)
+        + 0.008822 * sin(2 * Mp - F) + 0.008216 * E * sin(2 * D - M - F) + 0.004324 * sin(2 * D - 2 * Mp - F);
+    const dist = 385000.56 - 20905.355 * cos(Mp) - 3699.111 * cos(2 * D - Mp)
+        - 2955.968 * cos(2 * D) - 569.925 * cos(2 * Mp) + 246.158 * cos(2 * D - 2 * Mp)
+        - 152.138 * E * cos(2 * D - M - Mp);
+
+    const rm = Math.asin(1737.4 / dist) / RAD;
+    const pm = Math.asin(6378.14 / dist) / RAD;
+    const rs = 0.266564 * (1 + 0.016708 * cos(M));
+    const ps = 0.002442;
+    const umbra = 1.02 * (pm + ps - rs) / rm;
+    const penumbra = 1.02 * (pm + ps + rs) / rm;
+
+    const dLon = wrap(moonLon - sunLon) - 180;
+    const x = -dLon * cos(moonLat * RAD) / rm;
+    const y = -moonLat / rm;
+    const sep = Math.hypot(x, y);
+    if (sep >= penumbra + 1.05) return { x: 99, y: 99, umbra, penumbra, dim: 0, blood: 0 };
+    const uCov = discOverlap(sep, umbra);
+    const pCov = discOverlap(sep, penumbra);
+    const dim = Math.min(1, 0.20 * pCov + 0.80 * uCov);
+    return { x, y, umbra, penumbra, dim, blood: uCov };
+}
+
 // How far the moon's north leans to the left: as when it rises, looking east; as when it
 // sets, looking west; upright to the south and north, or upside down south of the equator;
 // and between these by degrees.

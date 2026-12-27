@@ -283,18 +283,37 @@ def land(out):
 LIGHTS_TOP, LIGHTS_FOOT = 1740, 2080     # sky.frag knows these, and TOP
 
 
+def gblur(a, sigma):
+    r = max(1, int(np.ceil(3 * sigma)))
+    x = np.arange(-r, r + 1, dtype=np.float32)
+    k = np.exp(-.5 * (x / sigma)**2); k /= k.sum()
+    p = np.pad(a, ((0, 0), (r, r)), mode='edge')
+    out = sum(w * p[:, i:i + a.shape[1]] for i, w in enumerate(k))
+    p = np.pad(out, ((r, r), (0, 0)), mode='edge')
+    return sum(w * p[i:i + a.shape[0], :] for i, w in enumerate(k))
+
+
 def moon(out):
     """The moon's real face: NASA's map (LRO, public domain; svs.gsfc.nasa.gov/4720) on a
-    sphere, with its north up. sky.frag leans it over and lights it."""
+    sphere, with its north up. Red holds the normalised albedo; green and blue hold tangent
+    slopes (east, north) for grazing crater relief along the terminator."""
     R = 256
     v, u = (np.mgrid[0:2 * R, 0:2 * R] + .5 - R) / R; v = -v
     rho = np.hypot(u, v); k = np.maximum(rho, 1); u, v = u / k, v / k; w = np.sqrt(np.clip(1 - u * u - v * v, 0, 1))
     m = np.asarray(Image.open(os.path.join(os.path.dirname(HERE), 'mockup', 'moon-map.jpg')).convert('L').resize((2048, 1024), Image.LANCZOS), np.float32) / 255
     f = m[((.5 - np.arcsin(v.clip(-1, 1)) / np.pi) * 1023).astype(int), ((.5 + np.arctan2(u, w) / (2 * np.pi)) * 2047).astype(int)]
     lo, hi = np.percentile(f[rho < .95], [2, 98]); f = np.clip((f - lo) / (hi - lo), 0, 1)
-    tone = (.64 + .42 * f**.85) * (1 - .10 * np.clip(rho, 0, 1)**6)          # a full moon hardly darkens at the limb
-    warm = np.array([1.0, .985, .945]) * f[..., None] + np.array([.90, .94, 1.06]) * (1 - f[..., None])
-    Image.fromarray(((tone[..., None] * warm * .9).clip(0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(out, 'moon.png'))
+    # Soft-cap bright ejecta rays so they do not turn into cliffs; keep maria smoother than highlands.
+    base = np.minimum(f, .86) + .14 * np.tanh(np.maximum(f - .86, 0) / .14)
+    macro = gblur(base, 7.5)
+    detail = gblur(base, 2.2) - macro
+    rough = np.clip((macro - .22) / .38, .28, 1.0)
+    h = .60 * macro + 1.25 * detail * rough
+    limb = np.clip((.97 - rho) / .08, 0, 1)
+    sx = np.tanh(-((np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * .5) * 11.0) * limb
+    sy = np.tanh(-((np.roll(h, 1, axis=0) - np.roll(h, -1, axis=0)) * .5) * 11.0) * limb
+    packed = np.stack([f, .5 + .5 * sx, .5 + .5 * sy], axis=-1)
+    Image.fromarray((packed.clip(0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(out, 'moon.png'))
 
 
 def wrapped(h, w, ky, kx, octaves, fall, seed, tall):

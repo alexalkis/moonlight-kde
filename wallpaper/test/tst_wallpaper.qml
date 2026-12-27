@@ -24,6 +24,35 @@ Item {
             verify(waitForRendering(sky))
         }
 
+        function test_milkyWay() {
+            compare(sky.milkyWayStrength(0), 0.22)
+            compare(sky.milkyWayStrength(0.79999), 0.22)
+            compare(sky.milkyWayStrength(0.8), 0.12)
+            compare(sky.milkyWayStrength(1), 0.12)
+            sky.milkyWay = 0
+            compare(sky.milkyWayStrength(1), 0)
+            sky.milkyWay = 0.22
+        }
+
+        function test_milkyWayEclipse() {
+            for (const [coverage, strength] of [[0, 0.12], [0.25, 0.22], [0.5, 0.32],
+                    [0.65, 0.385], [0.8, 0.45], [0.9, 0.535], [1, 0.62]]) {
+                fuzzyCompare(sky.milkyWayStrength(1, coverage), strength, 0.000001)
+            }
+            const originalTime = sky.now
+            try {
+                sky.now = Date.UTC(2025, 8, 7, 18, 11)
+                compare(sky.effectiveMilkyWay, 0.62)
+                sky.milkyWay = 0
+                compare(sky.effectiveMilkyWay, 0)
+                sky.milkyWay = 1
+                compare(sky.effectiveMilkyWay, 1)
+            } finally {
+                sky.milkyWay = 0.22
+                sky.now = originalTime
+            }
+        }
+
         function test_candlelight() {
             sky.candlelight = true
             sky.now += 10000

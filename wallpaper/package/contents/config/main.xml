@@ -25,8 +25,8 @@
       <max>23</max>
     </entry>
     <entry name="MilkyWay" type="Int">
-      <label>How strong it is, in percent</label>
-      <default>62</default>
+      <label>Milky Way strength below 80% lunar illumination, in percent</label>
+      <default>22</default>
       <min>0</min>
       <max>100</max>
     </entry>
