@@ -18,6 +18,25 @@ export function valid(report) {
         && report[k] >= 0 && report[k] <= 1) && Number.isFinite(report.direction)
         && Number.isFinite(report.speed) && report.speed >= 0 && report.speed <= 30
         && typeof report.storm === "boolean"
+        && ["wet", "depth"].every(k => report[k] === undefined || Number.isFinite(report[k]) && report[k] >= 0)
+}
+
+// Nobody reports what lies on the ground, so it is worked out from one report to the next:
+// `wet`, 0 to 1, and `depth`, of snow in cm. `before` is the last report from the same place,
+// however old. Without one, whatever falls has been falling for an hour.
+export function ground(report, before) {
+    const hours = before ? Math.max(0, (report.time - before.time) / 3600000) : 1
+    const falling = Math.min(1, hours)          // a rate says nothing of the hours before that
+    const rain = 8 * report.rain * report.rain, snow = 8 * report.snow * report.snow       // mm/h
+    const warm = Math.max(0, Number.isFinite(report.temperature) ? report.temperature : report.snow > 0 ? 0 : 10)
+    let depth = (before && before.depth || 0) + snow * falling             // a mm of water is a cm of snow
+    const melted = Math.min(depth, .17 * warm * hours + .1 * rain * falling)
+    depth -= melted
+    let wet = before && before.wet || 0
+    if (rain > 0) wet += falling * (3 + rain)
+    else wet -= hours / (6 - .1 * Math.min(30, warm) - .15 * Math.min(10, report.speed))   // hours to dry
+    if (melted > .02) wet = Math.max(wet, .6)
+    return Object.assign({}, report, { wet: clamp(wet), depth: Math.min(60, depth) })
 }
 
 // Retain only fields that affect the picture. Rates in mm/h can be missing
@@ -42,17 +61,19 @@ export function read(data, now) {
         snow: rate(data.snow, has(600, 622) ? .3 : 0),
         storm: has(200, 232)
     }
+    if (data.main && Number.isFinite(data.main.temp)) report.temperature = data.main.temp
     return fresh(report, now) ? report : null
 }
 
 // Manual effects are available whenever their individual switches are on.
-export const manual = { clouds: 1, cover: .35, haze: 0, drift: 1, rain: 0, snow: 0, storm: true }
+export const manual = { clouds: 1, cover: .35, haze: 0, drift: 1, rain: 0, snow: 0, wet: 0, snowed: 0, storm: true }
 
 // Positive across the picture is right. Wind bearings point towards the source.
 export function target(report, bearing) {
     return {
         clouds: clamp(report.cover * 2), cover: report.cover, haze: report.haze,
         drift: Math.sin((report.direction - bearing) * Math.PI / 180) * report.speed / 4,
-        rain: report.rain, snow: report.snow, storm: report.storm
+        rain: report.rain, snow: report.snow, storm: report.storm,
+        wet: report.wet || 0, snowed: Math.sqrt(clamp((report.depth || 0) / 4))
     }
 }

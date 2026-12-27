@@ -313,6 +313,17 @@ and 81 constellation figures.
   disc measure how much light passes through the visible cloud layers. A passing cloud
   softens the silver edges even at constant weather coverage. They disappear at new moon
   and during totality. The chapel lamps, city lights and Acropolis floodlights stay warm.
+- **The land answers the sky.** In rain the city's lights stretch out on wet streets, and the chapel's door and
+  window lie on the ground in front of it. Snow gathers on the mountain and the near hill first, then on
+  roofs, the walls of the Acropolis, rock ledges and cypresses; the chapel lights it at the door. Lightning shows the ravines of the mountain
+  for as long as it lasts, on the slopes that face it. In a total eclipse the land turns copper, less so
+  behind cloud. The lamps, windows and floodlights keep their own colour. There are no switches: wet and snow
+  need live weather, lightning its own switch, and the eclipse nothing. On any other night not a pixel is
+  different.
+- **What makes it possible** is `relief.png`, painted with the land: how each point faces, to the right and up,
+  and how readily something lies on it. The ravines were cut by letting water run down a rough slope 140
+  times. The picture is loaded only on the nights that need it: about 30 ms once, and some 15 MB of the card's memory
+  at 3840x2160. The drawing costs at most 1 to 2 ms more on an RTX 3080, too little to measure well.
 - **Shooting stars** are on by default in real time. A streak lasts 0.9 to 1.5 seconds and sometimes
   sheds a fragment. Normally there is one every 8 to 20 minutes of visible sky. Within two days
   of August 13 and December 14 the rate quadruples while the corresponding Perseid or Geminid
@@ -354,7 +365,13 @@ and 81 constellation figures.
   the Clouds switch. Rain and snow animate only while the sky is running.
   During precipitation the display updates more often.
   Turning off Live weather or clearing the key immediately restores manual settings.
-  Automatic changes to cloud cover, wind, visibility, rain and snow fade over a minute.
+  OpenWeatherMap does not say what lies on the ground, so `ground()` in `weather.mjs` works it out from one
+  report to the next. Rain wets it within half an hour and it dries in 2 to 6 hours, sooner when warm or windy. A millimetre of
+  water makes a centimetre of snow, 4 cm cover everything, and it melts by the temperature. This
+  is kept with the last observation, so snow is still there after a frosty day with the computer off. What fell
+  while it was off is not known, nor what lay there before the first report. The rates are
+  rules of thumb.
+  Automatic changes to cloud cover, wind, visibility, rain, snow and the ground fade over a minute.
   A rejected key or an observation reaching three hours old triggers a fade back to
   manual settings. A failed request uses the last observation for that city until then. Observations
   are cached without keys under `$XDG_CACHE_HOME/moonlight/weather.ini` (normally
@@ -460,11 +477,12 @@ wallpaper/            the live wallpaper
                       meteors.mjs (shooting stars), config.qml (the settings page)
   sky.frag            the shader of the picture; `build.py --shader` compiles both, and needs qt6-shader-baker
   clouds.frag         the shader of the clouds, which sky.frag lays over the stars
-  paint.py            paints the land, the city, the clouds and the moon; build.py runs it
+  paint.py            paints the land and its relief, the city, the clouds and the moon; build.py runs it
   make_data.py        made data/stars.png and data/figures.png from the Yale catalogue, once
   make_milky.py       made data/milky.png from NASA's star map, once; needs scipy
   data/               those three and the compiled shaders, committed
   test/tst_wallpaper.qml  candle timing, screen crops and optional layers in the built wallpaper
+  test/tst_weather.qml    reading reports, keeping them, and what lies on the ground
   test/tst_catchup.qml    the sky turning to the present, and stopping on the way
   test/check_meteors.mjs  shower directions and paths across different screens, run with node
   test/check_sky.py   the astronomy against astropy; needs node and python3-astropy

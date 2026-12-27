@@ -277,6 +277,73 @@ Item {
             }
         }
 
+        function test_landAnswers() {
+            // The relief is only there on nights that need it, and takes a moment to load.
+            const originalTime = sky.now, originalMilky = sky.milkyWay
+            const calm = {cover: 0, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
+            function render(more) {
+                sky.observation = Object.assign({}, calm, more)
+                sky.blend = 1
+                verify(waitForRendering(sky))
+                return grabImage(sky)
+            }
+            const at = (image, x, y) => {
+                const px = Math.floor((x + .5) * sky.pixels), py = Math.floor((y + .5) * sky.pixels)
+                return [image.red(px, py), image.green(px, py), image.blue(px, py)]
+            }
+            const sum = c => c[0] + c[1] + c[2]
+            try {
+                sky.moving = false
+                sky.liveWeather = true
+                verify(!sky.answering)
+                const dry = render({cover: .01})
+                const snowy = render({cover: .01, depth: 4})
+                verify(sky.answering)
+                verify(sum(at(snowy, 480, 530)) > sum(at(dry, 480, 530)) + 120, "the near hill")
+                verify(sum(at(snowy, 330, 385)) > sum(at(dry, 330, 385)) + 60, "the mountain")
+                compare(at(snowy, 480, 100), at(dry, 480, 100))                // the sky is as it was
+                const damp = render({cover: .01, wet: 1})
+                verify(at(damp, 171, 475)[0] > at(dry, 171, 475)[0] + 20, "the chapel's door on the ground")
+                verify(at(damp, 171, 475)[0] > at(damp, 171, 475)[2] + 20, "and it is warm")
+                verify(render({cover: .01}).equals(dry), "and nothing of it is left")
+                verify(!sky.answering)
+
+                // Lightning: the mountain's slopes that face it.
+                sky.distantLightning = true
+                sky.moving = true
+                sky.lightningX = 1700
+                const dark = render({cover: .02, storm: true})
+                sky.pulse = 1
+                verify(waitForRendering(sky))
+                const flash = grabImage(sky)
+                let least = 999, most = 0
+                for (let x = 380; x < 480; ++x) {
+                    const more = sum(at(flash, x, 400)) - sum(at(dark, x, 400))
+                    least = Math.min(least, more)
+                    most = Math.max(most, more)
+                }
+                verify(least >= 0 && most > least + 30, "relief " + least + " to " + most)
+                sky.pulse = 0
+                sky.distantLightning = false
+                sky.moving = false
+
+                // Totality: copper on the hills, where there was silver.
+                sky.now = Date.UTC(2025, 8, 7, 18, 11)
+                const red = render({cover: .01})
+                const warmth = c => c[0] / c[2]
+                verify(warmth(at(red, 330, 385)) > warmth(at(dry, 330, 385)) * 1.15, at(red, 330, 385) + " was " + at(dry, 330, 385))
+            } finally {
+                sky.pulse = 0
+                sky.distantLightning = false
+                sky.liveWeather = false
+                sky.observation = null
+                sky.now = originalTime
+                sky.milkyWay = originalMilky
+                sky.moving = true
+                waitForRendering(sky)
+            }
+        }
+
         function test_layers() {
             const original = grabImage(sky)
             sky.lunarCorona = true

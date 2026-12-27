@@ -12,6 +12,7 @@ Item {
     property bool automatic: true
     property bool paused: false
     property var report: null
+    property var before: null           // the last report from here, however old: what fell then may still lie
     property var pending: null
     property string status: ""
     property double nextFetch: 0
@@ -31,12 +32,14 @@ Item {
         cancel()
         status = ""
         report = null
+        before = null
         nextFetch = 0
         if (!available) return
         cache.sync()
         try {
             const saved = JSON.parse(cache.value(station, "null"))
-            if (Weather.fresh(saved, Date.now()) && Weather.valid(saved)) report = saved
+            if (saved && Weather.valid(saved)) before = saved
+            if (before && Weather.fresh(before, Date.now())) report = before
         } catch (_) {}
         if (String(cache.value(station + "_rejected", false)) === "true") status = "rejected"
         if (automatic) refresh()
@@ -74,7 +77,8 @@ Item {
                 status = "offline"
                 return
             }
-            report = result
+            before = Weather.ground(result, before)
+            report = before
             status = "ok"
         }
         // Testing an unsaved key in the dialog must not clear a working cache.

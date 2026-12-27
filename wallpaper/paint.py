@@ -41,6 +41,37 @@ def ridge(base, amp, rough, seed, shape):
     return base - amp * y + shape(x)
 
 
+def grain(across, down, octaves, seed, ridged=False):
+    """Noise with grains of that many pixels, as large as the land and some more below it."""
+    r = np.random.default_rng(seed); out = np.zeros((H + 400, SPAN), np.float32); amp, tot = 1, 0
+    for o in range(octaves):
+        w, h = max(3, int(SPAN / across * 2**o)), max(3, int((H + 400) / down * 2**o))
+        n = np.asarray(Image.fromarray(r.random((h, w)).astype(np.float32)).resize((SPAN, H + 400), Image.BICUBIC))
+        out += amp * (1 - np.abs(2 * n - 1) if ridged else n); tot += amp; amp *= .5
+    return out / tot
+
+
+def carved(seed, cell=5):
+    """A hillside that rain has run down: the ravines join on the way, as real ones do. Rows
+    count down from the crest."""
+    r = np.random.default_rng(seed); w, h = SPAN // cell, 620 // cell
+    n = lambda a, b: np.asarray(Image.fromarray(r.random((b, a)).astype(np.float32)).resize((w, h), Image.BICUBIC))
+    z = 17 * n(21, 3) + 6 * n(64, 6) + 2.2 * n(180, 14) + 1.1 * r.random((h, w)) - np.arange(h)[:, None] * .55
+    for _ in range(140):
+        water = np.ones(w); wet = np.ones((h, w))
+        for y in range(h - 1):       # each cell runs into the lowest of the three below it
+            below = np.stack([np.roll(z[y + 1], 1), z[y + 1], np.roll(z[y + 1], -1)])
+            water = 1 + np.bincount((np.arange(w) + below.argmin(0) - 1) % w, water, w); wet[y + 1] = water
+        gy, gx = np.gradient(z)
+        z = z - np.minimum(.030 * np.sqrt(wet) * np.hypot(gx, gy), .5)
+        q = np.pad(z, 1, mode='edge')
+        z += .06 * (q[2:, 1:-1] + q[:-2, 1:-1] + q[1:-1, 2:] + q[1:-1, :-2] - 4 * z)
+    z = gblur(z, .5); z -= gblur(z.mean(1)[:, None], 6)
+    big = np.asarray(Image.fromarray(z.astype(np.float32)).resize((SPAN, h * cell), Image.BICUBIC))
+    out = np.pad(big, ((0, H + 400 - h * cell), (0, 0)), mode='edge')
+    return out / out.std() * .12 + .55
+
+
 class Canvas:
     """Colour with its alpha multiplied in, and light that is added on top."""
     def __init__(self):
@@ -49,11 +80,14 @@ class Canvas:
         self.a = np.zeros((H, SPAN), np.float32)
         self.silver = np.zeros_like(self.a)  # moonlit ridges and right-facing edges
         self.lights = np.zeros((H, SPAN, 3), np.float32)
+        # Which way it faces, to the right and up, and how readily snow and water lie on it.
+        self.right, self.up, self.lies = (np.zeros_like(self.a) for _ in range(3))
 
     def cover(self, colour, a):
         for im in (self.c, self.lights):
             im *= (1 - a)[..., None]
-        self.silver *= 1 - a
+        for im in (self.silver, self.right, self.up, self.lies):
+            im *= 1 - a
         self.c += colour * a[..., None]
         self.a[:] = self.a * (1 - a) + a
 
@@ -66,6 +100,55 @@ class Canvas:
         below = np.maximum(0, self.yy - y).astype(np.float32)
         facing = np.clip(.70 + np.gradient(y) * .8, .25, 1)
         self.silver += a * facing * strength * (.55 * np.exp(-below / 95) + .45 * np.exp(-below / 5))
+
+    def slopes(self, y, which):
+        """The shape of the hill that was just painted: 0 far, 1 the city's, 2 near."""
+        a, below = np.clip(self.yy - y, 0, 1), np.maximum(0, self.yy - y)
+        hill = grain(700, 260, 3, 7, True) if which == 2 else carved(5 + which)
+        row = np.minimum(below, H + 398); i = row.astype(int); f = row - i; at = np.arange(SPAN)[None]
+        h = gblur(hill[i, at] * (1 - f) + hill[i + 1, at] * f, (1.3, 1.3, 5)[which])
+        gy, gx = np.gradient(h); steep = (80, 62, 60)[which]
+        right = np.tanh(-gx * steep + np.gradient(gblur(y[None], 30)[0]) * .9)
+        up = np.clip(.42 + gy * steep * .55, 0, 1) + .5 * np.exp(-below / 7)
+        fine = .35 * (grain(26, 9, 3, 55 + which)[:H] - .5)
+        if which == 0:
+            lies = .98 - below / 420 + 1.1 * (h - .55) + fine
+        elif which == 1:                                    # the city is on the flat
+            flat = np.clip(1 - (self.yy - 1768) / 70, .12, 1); right *= flat; up = .35 + (up - .35) * flat
+            lies = np.minimum(.80 + h - .55, .30 + .5 * flat) + 1.4 * fine
+        else:
+            lies = 1.0 + .5 * (h - .6) + fine
+        self.right += a * right; self.up += a * up.clip(0, 1); self.lies += a * lies.clip(0, 1)
+
+    def rock(self, a, y, x):
+        """The same for the Acropolis, whose picture was just pasted there."""
+        alpha = a[..., 3]; gy, gx = np.gradient(gblur(alpha, 1.5)); ly, lx = np.gradient(gblur(a[..., :3].mean(-1), 1.2))
+        rock = self.yy > y + 312
+        self.right += alpha * np.clip(-gx * 4 - lx * 9 * rock, -1, 1)
+        self.up += alpha * np.clip(gy * 4 + .25 * rock - ly * 7 * rock, 0, 1)
+        ledges = np.clip((gblur(.6 * grain(26, 4.5, 3, 71)[:H] + .4 * grain(210, 60, 2, 72)[:H], .6) - .50) * 3.2, 0, .155)
+        ledges *= .55 + .45 * np.clip((self.yy - y - 440) / 90, 0, 1)
+        wall = (self.yy > y + 270) & (self.yy < y + 277) & (self.xx > x + 205) & (self.xx < x + 1065)
+        self.lies += alpha * np.maximum(np.maximum(tops(alpha, 4), rock * ledges), wall * .95)
+
+    def front(self, a, near, gx, gb, before):
+        """The same for the cypresses and the chapel. `before` is what was there without them."""
+        # The hill comes up in front of the chapel's foot, and is still the hill.
+        hill = (self.xx > gx - 62) & (self.xx < gx + 252) \
+            & (self.yy >= np.maximum(gb + 5 - 9 * np.sin(np.pi * (self.xx - gx + 60) / 310), near + 1) - 1)
+        for im, was in zip((self.right, self.up, self.lies), before):
+            im[hill] = was[hill]
+        alpha = a[..., 3]; solid = alpha * ~hill; dy, dx = np.gradient(gblur(alpha, 1.5))
+        self.right += solid * np.clip(-dx * 4, -1, 1); self.up += solid * np.clip(dy * 4, 0, 1)
+        x, y = self.xx - gx, self.yy - gb
+        roof = (y < -103) & (y > -132 + abs(x - 95) * 28 / 105) & (x > -10) & (x < 200) & ~((x > 52) & (x < 138) & (y < -116))
+        dome = (np.hypot(x - 95, y + 142) < 49) * np.clip((-159 + 1.2 * np.sin(x * .17) + .004 * (x - 95)**2 - y) / 3, 0, 1)
+        chapel = np.maximum(np.maximum(roof, dome), tops(alpha, 4) * (y < -110))
+        # A cypress holds it in tufts, on the moon's side.
+        inside = gblur(alpha, 5)
+        side = np.clip((inside - np.pad(inside, ((0, 6), (6, 0)))[6:, :-6]) * -4 + .30, 0, 1)
+        tufts = np.minimum(np.clip((grain(15, 4, 2, 91)[:H] - .54) * 4, 0, 1) * side, .12)
+        self.lies += solid * np.where((x > -12) & (x < 202), chapel, tufts)
 
     def splat(self, onto, x, y, r, colour, amount):
         R = int(r * 4) + 2; x0, y0 = int(x) - LEFT, int(y) - TOP
@@ -86,6 +169,12 @@ class Canvas:
             # Only the rock below the floodlit retaining wall catches a rim.
             exposed = np.pad(alpha, ((3, 0), (0, 3)), mode='edge')[:-3, 3:]
             self.silver += alpha * (1 - exposed) * .48 * (self.yy >= y + 310)
+        return a
+
+
+def tops(alpha, deep):
+    """What has nothing above it, so many pixels deep."""
+    return alpha * (1 - np.pad(alpha, ((deep, 0), (0, 0)))[:-deep])
 
 
 LAMPS = [np.array(c, np.float32) for c in ((1, .70, .34), (1, .82, .56), (1, .56, .26), (.80, .88, 1))]
@@ -259,23 +348,26 @@ def vegetation(near):
 
 def land(out):
     cv = Canvas()
-    cv.land(ridge(1690, 90, .46, 3, lambda x: -230 * np.exp(-((x - 1250) / 950)**2) - 90 * np.exp(-((x - 2500) / 600)**2)
-                  - 120 * np.exp(-((x + 1500) / 700)**2) - 110 * np.exp(-((x - 5100) / 800)**2)), P.HILLS[0], 330, .74)
-    cv.land(ridge(1735, 70, .48, 8, lambda x: -70 * np.exp(-((x - 500) / 500)**2)), P.HILLS[1], 200, .54)
+    far = ridge(1690, 90, .46, 3, lambda x: -230 * np.exp(-((x - 1250) / 950)**2) - 90 * np.exp(-((x - 2500) / 600)**2)
+                - 120 * np.exp(-((x + 1500) / 700)**2) - 110 * np.exp(-((x - 5100) / 800)**2))
+    cv.land(far, P.HILLS[0], 330, .74); cv.slopes(far, 0)
+    city_hill = ridge(1735, 70, .48, 8, lambda x: -70 * np.exp(-((x - 500) / 500)**2))
+    cv.land(city_hill, P.HILLS[1], 200, .54); cv.slopes(city_hill, 1)
     city(cv, 1752, 1960, 7200, .9, 1.9, .95, 24)
     ax, ay = 3290, 1640      # the middle of the Acropolis
     cv.c += (np.exp(-(((cv.xx - ax) / 620)**2 + ((cv.yy - ay + 90) / 230)**2)) * cv.a * .15)[..., None] * rgb(P.SKY_LIGHT['flood'])
-    cv.paste(acropolis(), ax - 650, ay - 278)
+    cv.rock(cv.paste(acropolis(), ax - 650, ay - 278), ay - 278, ax - 650)
     city(cv, 1935, 2060, 1500, 1.4, 2.4, .8, 25)
     near = ridge(1985, 80, .47, 14, lambda x: -120 * np.exp(-((x - 560) / 620)**2) + 35 * np.exp(-((x - 2100) / 500)**2)
                  - 95 * np.exp(-((x - 3500) / 700)**2) - 60 * np.exp(-((x + 1500) / 600)**2) - 70 * np.exp(-((x - 5300) / 600)**2))
-    cv.land(near, P.HILLS[2], 160, .34)
+    cv.land(near, P.HILLS[2], 160, .34); cv.slopes(near, 2)
     # Split the painted ridges and rock into their moonless colour and the
     # additional light at full moon, in the same units as the foreground.
     cv.c -= .095 * cv.silver[..., None] * rgb(P.SKY_LIGHT['halo'])
     cv.silver *= .22
     fg, rim, gx, gb = foreground(near)
-    cv.paste(fg, LEFT, TOP, moonlight=rim)
+    before = [im.copy() for im in (cv.right, cv.up, cv.lies)]
+    cv.front(cv.paste(fg, LEFT, TOP, moonlight=rim), near, gx, gb, before)
     # a lamp, not a floodlight: it is for finding, not for noticing
     cv.splat(cv.c, gx + 42, gb - 50, 20, np.array([1, .62, .25]), .07); cv.splat(cv.c, gx + 95, gb - 22, 34, np.array([1, .58, .22]), .08)
     a = cv.a.clip(0, 1); c = cv.c / np.maximum(a, 1e-3)[..., None]
@@ -287,6 +379,8 @@ def land(out):
     silver = Image.fromarray(np.dstack((byte(cv.silver), *vegetation(near))))
     silver.save(os.path.join(out, 'silver-wide.png'))
     silver.crop((-LEFT, 0, 3840 - LEFT, H)).save(os.path.join(out, 'silver.png'))
+    relief = byte(np.dstack((cv.right * .5 + .5, cv.up, cv.lies)))
+    Image.fromarray(relief).save(os.path.join(out, 'relief-wide.png')); Image.fromarray(relief[middle]).save(os.path.join(out, 'relief.png'))
     lit = byte(cv.lights)[LIGHTS_TOP - TOP:LIGHTS_FOOT - TOP]
     Image.fromarray(lit).save(os.path.join(out, 'lights-wide.png')); Image.fromarray(lit[middle]).save(os.path.join(out, 'lights.png'))
 

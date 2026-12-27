@@ -46,6 +46,58 @@ Item {
             compare(Weather.read({}, now), null)
         }
 
+        function test_ground() {
+            const hour = 3600000
+            const at = (h, more) => Object.assign({time: h * hour, rain: 0, snow: 0, speed: 3, temperature: 10}, more)
+            // Rain wets it within the hour, and it takes some hours to dry.
+            let g = Weather.ground(at(0, {rain: .3}), null)
+            compare(g.wet, 1)
+            g = Weather.ground(at(1), g)
+            verify(g.wet > .5 && g.wet < 1)
+            compare(Weather.ground(at(1), g).wet, g.wet)       // the same report again changes nothing
+            for (let h = 2; h < 8; ++h) g = Weather.ground(at(h), g)
+            compare(g.wet, 0)
+            compare(g.depth, 0)
+            // Snow gathers, stays through a day of frost with the computer off, and melts.
+            for (let h = 8; h < 12; ++h) g = Weather.ground(at(h, {snow: .4, temperature: -1}), g)
+            verify(g.depth > 4 && g.depth < 7, g.depth)
+            compare(Weather.target(Object.assign({direction: 0, cover: 0}, g), 0).snowed, 1)
+            const lay = g.depth
+            g = Weather.ground(at(36, {temperature: -3}), g)
+            compare(g.depth, lay)
+            g = Weather.ground(at(37, {temperature: 4}), g)
+            verify(g.depth < lay && g.depth > 0)
+            verify(g.wet >= .6)
+            g = Weather.ground(at(60, {temperature: 6}), g)
+            compare(g.depth, 0)
+            // A report kept by an older version knows nothing of the ground.
+            compare(Weather.target(at(0, {direction: 0, cover: 0}), 0).snowed, 0)
+            compare(Weather.target(at(0, {direction: 0, cover: 0}), 0).wet, 0)
+            verify(Weather.valid(at(0, {direction: 0, cover: 0, haze: 0, storm: false})))
+            verify(!Weather.valid(at(0, {direction: 0, cover: 0, haze: 0, storm: false, depth: -1})))
+        }
+
+        function test_groundIsKept() {
+            feed.apiKey = "example"
+            feed.place = {lat: 60.17, lon: 24.94}
+            feed.reset()
+            const data = sample()
+            data.weather = [{id: 601}]; delete data.rain; data.snow = {"1h": 2}; data.main = {temp: -4}
+            data.dt -= 5 * 3600                                 // too old to show, not to remember
+            feed.before = Weather.ground(Object.assign(Weather.read(data, data.dt * 1000)), null)
+            const deep = feed.before.depth
+            verify(deep > 1)
+            data.dt += 5 * 3600; data.weather = [{id: 800}]; delete data.snow
+            feed.accept(200, JSON.stringify(data))
+            compare(feed.report.depth, deep)
+            feed.reset()                                        // and from the file
+            compare(feed.report.depth, deep)
+            feed.place = {lat: 37.98, lon: 23.73}
+            feed.reset()
+            feed.accept(200, JSON.stringify(sample()))
+            compare(feed.report.depth, 0)
+        }
+
         function test_fallback() {
             feed.apiKey = " "
             feed.refresh()

@@ -33,6 +33,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 eclipseShadow;     // center xy and umbra/penumbra radii, in lunar radii
     float eclipseBlood;     // 0 outside umbra, 1 at totality
     float cover, mist;      // reported cloud fraction and loss of visibility
+    float wet, snowed;      // how much of either there is on the ground
 };
 layout(binding = 1) uniform sampler2D starMap;
 layout(binding = 2) uniform sampler2D milkyMap;
@@ -44,6 +45,7 @@ layout(binding = 7) uniform sampler2D figureMap;
 
 layout(binding = 8) uniform sampler2D silverMap;
 layout(binding = 9) uniform sampler2D puffs;         // what clouds.frag drew
+layout(binding = 10) uniform sampler2D reliefMap;    // the land: how it faces, right and up, and what can lie on it
 
 const float SCALE = 1358.0, HORIZON = 1720.0, MOON = 92.0;
 const int CELLS = 128;                                        // as in make_data.py
@@ -273,6 +275,69 @@ vec3 streak(vec2 m) {
     return shine;
 }
 
+// The land answers the sky. Everything here is nothing on a dry night with a white moon.
+struct Ground {
+    vec3 colour;        // alpha multiplied in, as in the picture of the land
+    vec3 snow, flash;   // for the leaves in front, which are drawn later
+    float near;         // 1 on the hill in front
+};
+Ground answer(vec4 land, vec2 m, vec2 landUv, float moonshine, vec3 blood) {
+    vec3 relief = texture(reliefMap, landUv).rgb;
+    vec2 slope = vec2(relief.r * 2.0 - 1.0, relief.g);
+    float lies = relief.b;
+    // The near hill is the darkest thing there is, and what the floodlights reach the warmest.
+    float near = (1.0 - smoothstep(.10, .19, land.b)) * land.a;
+    float floodlit = smoothstep(.06, .30, land.r - land.b) * land.a;
+    float moonward = max(dot(slope, normalize(moonAt - m) * vec2(1.0, -1.0)), 0.0);
+    vec3 c = land.rgb, flash = vec3(0.0);
+    const vec3 LAMP = vec3(1.0, .60, .26);          // the chapel's
+
+    if (eclipseBlood > 0.0) {
+        c = mix(c, c * vec3(1.02, .80, .74), .55 * eclipseBlood * (1.0 - floodlit));
+        c += blood * moonward * (.17 - .08 * near) * land.a * (1.0 - floodlit);
+    }
+    if (wet > 0.0) {
+        c *= 1.0 - wet * mix(.13, .24, floodlit) * land.a;
+        // Water stands in a few hollows by the chapel and shows the sky; the rest only shines a little.
+        vec2 q = vec2(m.x / 900.0, (m.y + .10 * (m.x - 685.0)) / 210.0);
+        float hollow = textureLod(cloudMap, fract(q), 0.0).r * .62 + textureLod(cloudMap, fract(q * 3.1 + .37), 0.0).r * .38;
+        float pool = smoothstep(.57, .63, hollow) * near * smoothstep(.5, .7, lies)
+                   * exp(-pow((m.x - 700.0) / 330.0, 2.0) - pow((m.y - 1950.0) / 75.0, 2.0));
+        float sheen = lies * (.25 + .75 * moonward) * (.35 + 1.1 * smoothstep(.35, .70, hollow))
+                    * mix(.055, .16 * exp(-max(m.y - 1900.0, 0.0) / 120.0), near) * (1.0 - floodlit);
+        vec3 above = mix(sky3.rgb, haze.rgb, .10 * lights) * .55 + halo.rgb * (.10 + .75 * moonshine);
+        c += wet * above * land.a * (pool * .34 + sheen);
+        // The chapel's door and its window, drawn out over the wet ground.
+        vec2 d = m - vec2(685.0, 1882.0);
+        float down = max(d.y, 0.0), bent = d.x + 9.0 * slope.x;
+        float glow = exp(-pow(bent / (17.0 + .10 * down), 2.0) - down / 75.0)
+                   + .4 * exp(-pow((bent + 54.0) / 11.0, 2.0) - down / 50.0);
+        c += wet * glow * smoothstep(-6.0, 10.0, d.y) * LAMP * (.10 + .55 * smoothstep(.40, .62, hollow)) * step(.2, lies);
+    }
+    if (pulse > 0.0) {
+        // Lightning reaches the slopes that face it, from a little in front of where it glows.
+        vec2 to = vec2(lightningX, 1290.0) - m;
+        float faces = max(dot(slope, normalize(vec2(to.x, 260.0 - to.y))), 0.0);
+        flash = pulse * exp(-abs(to.x) / 1500.0) * mix(cloud.rgb, cold.rgb, .65);
+        c += flash * land.a * (faces * faces * mix(.50, .24, near) + .035) * (1.0 - .6 * floodlit);
+    }
+    vec3 snow = vec3(0.0);
+    if (snowed > 0.0) {
+        snow = mix(sky3.rgb, sky4.rgb, .30) * (.62 + .34 * slope.y)
+             + halo.rgb * (.13 + .06 * slope.y + .66 * moonshine * (.30 + .95 * moonward))
+             + blood * (.10 + .30 * moonward) + flash * .55;
+        // The floodlights are on it too, and somebody is in: their light falls out over the snow.
+        vec2 d = (m - vec2(676.0, 1890.0)) / vec2(105.0, 38.0);
+        vec3 lit = snow + flood.rgb * vec3(1.0, 1.15, 1.35) * .62 * floodlit + LAMP * .95 * exp(-dot(d, d)) * near;
+        lit /= 1.0 + .28 * max(lit.r, max(lit.g, lit.b));
+        // Never darker than the ground was. Far away the haze is in front of both.
+        lit = max(lit * mix(1.0, .80, near), c * 1.12);
+        float far = smoothstep(.30, .42, land.b) * (1.0 - floodlit);
+        c = mix(c, lit, smoothstep(1.02 - snowed, 1.30 - snowed, lies) * land.a * mix(.94, .78, far));
+    }
+    return Ground(c, snow, flash, near);
+}
+
 void main() {
     vec2 pixel = qt_TexCoord0 * size, m = origin + pixel / unit;
     vec2 landUv = vec2((m.x - landSpan.x) / landSpan.y, (m.y - LAND_TOP) / (2160.0 - LAND_TOP));
@@ -280,6 +345,7 @@ void main() {
     // Keep the sky's ambient wash separate from direct light on the land.
     float veil = 0.0;
     float direct = phaseLight * (1.0 - eclipseBlood);
+    vec3 blood = eclipseColour.rgb * eclipseBlood;
     if (clouds > 0.0) {
         vec2 d = vec2(38.0, 38.0);
         vec2 e = vec2(d.x, -d.y);
@@ -287,8 +353,11 @@ void main() {
             veil = .25 * (cirrus(moonAt + d).x + cirrus(moonAt - d).x
                         + cirrus(moonAt + e).x + cirrus(moonAt - e).x);
         if (landUv.y > 0.0)
-            direct *= .25 * (transmission(moonAt + d) + transmission(moonAt - d)
-                           + transmission(moonAt + e) + transmission(moonAt - e));
+        {
+            float open = .25 * (transmission(moonAt + d) + transmission(moonAt - d)
+                              + transmission(moonAt + e) + transmission(moonAt - e));
+            direct *= open; blood *= open;
+        }
     }
     float silver = phaseLight * (1.0 - .65 * veil) * (1.0 - .8 * cover * cover);
     vec3 c = vec3(0.0);
@@ -447,14 +516,29 @@ void main() {
     }
     vec3 masks = landUv.y > 0.0 ? texture(silverMap, landUv).rgb : vec3(0.0);
     vec3 rimLight = direct * halo.rgb;
-    land.rgb += masks.r * rimLight;
+    land.rgb += masks.r * (rimLight + .62 * blood);
+    Ground ground = Ground(land.rgb, vec3(0.0), vec3(0.0), 0.0);
+    if (landUv.y > 0.0 && wet + snowed + pulse + eclipseBlood > 0.0)
+        ground = answer(land, m, landUv, direct, blood);
+    land.rgb = ground.colour;
     if (flame > 0.0 && abs(m.x - 685.0) < 120.0 && abs(m.y - 1810.0) < 120.0)
         land.rgb += candle(m, land.rgb);
     c = land.rgb + c * (1.0 - land.a);
     if (lights > 0.0 && m.y > LIGHTS_TOP && m.y < LIGHTS_FOOT)
-        c += texture(lightsMap, vec2(landUv.x, (m.y - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP))).rgb * lights;
-    if (foliage > 0.0)
-        c = mix(c, sky0.rgb, masks.g) + masks.b * .225 * rimLight;
+        c += texture(lightsMap, vec2(landUv.x, (m.y - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP))).rgb * lights * (1.0 - .25 * snowed);
+    if (wet > 0.0 && lights > 0.0 && m.y > LIGHTS_TOP && m.y < LIGHTS_FOOT + 60.0) {
+        // Wet streets draw the lamps out downwards.
+        vec3 drawn = vec3(0.0);
+        for (int i = 1; i < 12; ++i) {
+            float y = (m.y - float(i) * 3.4 - LIGHTS_TOP) / (LIGHTS_FOOT - LIGHTS_TOP);
+            if (y > 0.0 && y < 1.0) drawn += textureLod(lightsMap, vec2(landUv.x, y), 0.0).rgb * exp(-float(i) / 5.0);
+        }
+        c += drawn * wet * .34 * lights * (1.0 - ground.near);
+    }
+    if (foliage > 0.0) {
+        c = mix(c, sky0.rgb, masks.g) + masks.b * (.225 * rimLight + .16 * blood + .30 * ground.flash);
+        c = mix(c, ground.snow, masks.b * snowed * .75);
+    }
     if (mist > 0.0) {
         float distanceFog = .26 + .62 * exp(-abs(m.y - HORIZON) / 550.0);
         c = mix(c, mix(sky3.rgb, haze.rgb, .12), mist * distanceFog);

@@ -40,7 +40,7 @@ Item {
     onTargetWeatherChanged: {
         if (liveWeather && lastWeather) {
             const previous = {}
-            for (const field of ["clouds", "cover", "haze", "drift", "rain", "snow"])
+            for (const field of ["clouds", "cover", "haze", "drift", "rain", "snow", "wet", "snowed"])
                 previous[field] = blend === 1 ? lastWeather[field]
                     : priorWeather[field] * (1 - blend) + lastWeather[field] * blend
             priorWeather = previous
@@ -189,6 +189,9 @@ Item {
     Image { id: puffCube; source: "../images/puff.png"; visible: false }
     Image { id: land; source: sky.panorama ? "../images/land-wide.png" : "../images/land.png"; visible: false; mipmap: true }
     Image { id: silver; source: sky.panorama ? "../images/silver-wide.png" : "../images/silver.png"; visible: false; mipmap: true }
+    // How the land faces and what can lie on it: only on nights when that shows.
+    readonly property bool answering: !broken && (amount("wet") > 0 || amount("snowed") > 0 || storm || eclipse.blood > 0)
+    Image { id: relief; source: !sky.answering ? "" : sky.panorama ? "../images/relief-wide.png" : "../images/relief.png"; visible: false; mipmap: true }
     Image { id: city; source: !sky.cityLights ? "" : sky.panorama ? "../images/lights-wide.png" : "../images/lights.png"; visible: false; mipmap: true }
     Image { id: lines; source: sky.constellations ? "../images/figures.png" : ""; visible: false; smooth: false }
 
@@ -302,6 +305,8 @@ Item {
         property real clouds: sky.amount("clouds")
         property real cover: sky.amount("cover")
         property real mist: sky.amount("haze")
+        property real wet: sky.amount("wet")
+        property real snowed: sky.amount("snowed")
         property real planets: sky.planets ? 1 : 0
         property real lights: sky.cityLights ? 1 : 0
         property real figures: sky.constellations ? 0.34 : 0
@@ -313,6 +318,7 @@ Item {
         property var cloudMap: cloudBank
         property var silverMap: silver
         property var landMap: land
+        property var reliefMap: sky.answering ? relief : stars
         property var lightsMap: sky.cityLights ? city : stars
         property var figureMap: sky.constellations ? lines : stars
     }
