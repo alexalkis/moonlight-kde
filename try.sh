@@ -19,6 +19,12 @@ fi
 if [ "$1" = --desktop ]; then            # inside the new KWin
     # Services D-Bus starts have to open on this desktop too.
     dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY XAUTHORITY QT_QPA_PLATFORM
+    # The splash, as at a login: it counts what has started, and the desktop is the last.
+    ksplashqml --nofork &
+    for stage in startPlasma kcminit ksmserver; do
+        gdbus call --session --timeout 5 -d org.kde.KSplash -o /KSplash -m org.kde.KSplash.setStage $stage > /dev/null || true
+        sleep .1
+    done
     plasmashell --no-respawn &
     shell=$!
     dolphin "$THEME_DIR" &

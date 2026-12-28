@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Writes the theme into dist/share, laid out like ~/.local/share.
 `build.py --install` also copies it there. It never switches anything on.
-`build.py --shader` compiles the wallpaper's two shaders, after a change to them: that takes Qt's qsb,
+`build.py --shader` compiles the shaders of the wallpaper and the splash, after a change to them: that takes Qt's qsb,
 from the package qt6-shader-baker, and what comes out is committed."""
-import json, os, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
+import numpy as np
+from PIL import Image
 import palette as p, plasma_style
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'style'))
 import grounds as style_grounds
@@ -201,8 +203,7 @@ def global_theme():
         'Description': 'A moonlit night: soft paper, and lamps where something is alive'},
         'X-Plasma-APIVersion': '2'}, indent=4) + '\n')
     # Plasma 6.6 looks for the fonts' names in each other's groups before it takes them from
-    # the right ones, so they are in both. And without a splash it would choose ours, which
-    # there is not yet.
+    # the right ones, so they are in both.
     write(f'{base}/contents/defaults', """[kdeglobals][KDE]
 widgetStyle=Moonlight
 
@@ -230,7 +231,7 @@ library=moonlight
 theme=Moonlight
 
 [ksplashrc][KSplash]
-Theme=org.kde.breeze.desktop
+Theme=moonlight
 
 [Wallpaper]
 Image=MoonlightAthens
@@ -247,19 +248,48 @@ for (const d of desktops()) d.wallpaperPlugin = "moonlight.sky"
 """)
     shutil.copytree(os.path.join(ROOT, 'previews'), os.path.join(OUT, base, 'contents', 'previews'))
 
+def splash():
+    """The splash belongs to the Global Theme. What flies its moon to the wallpaper is an effect of KWin,
+    which finds it in the home folder and has it on from the next login."""
+    source = os.path.join(ROOT, 'splash')
+    out = os.path.join(OUT, 'plasma/look-and-feel/moonlight/contents/splash')
+    os.makedirs(out)
+    for f in ('Splash.qml', 'data/moon.jpg', 'data/moon.frag.qsb'):
+        shutil.copy(os.path.join(source, f), out)
+    # For a computer without a graphics card: the full moon as moon.frag colours it, cut out.
+    alb = np.asarray(Image.open(os.path.join(source, 'data/moon.jpg')).resize((800, 800), Image.LANCZOS), np.float32)[..., None] / 255
+    y, x = np.mgrid[0:800, 0:800] - 399.5
+    r = np.hypot(x, y)[..., None] / 398.4
+    full = (.64 + .42 * alb**.85) * (1 - .1 * np.minimum(r, 1)**6) * (np.array([.9, .94, 1.06]) * (1 - alb) + np.array([1, .985, .945]) * alb) * [1.071, .996, .815]
+    cut = np.clip((1 - r) * 398.4 + .5, 0, 1)
+    Image.fromarray((np.concatenate([full.clip(0, 1), cut], -1) * 255 + .5).astype(np.uint8)).save(os.path.join(out, 'full.png'))
+    read = lambda *f: open(os.path.join(ROOT, *f), encoding='utf-8').read()
+    base = 'kwin/effects/moonlight_login'
+    write(f'{base}/metadata.json', read('splash', 'effect', 'metadata.json'))
+    # Effects cannot import, so the astronomy goes in whole.
+    astro = read('wallpaper', 'package', 'contents', 'ui', 'sky.mjs').replace('\nexport ', '\n')
+    code, n = re.subn('//@ASTRO.*', lambda _: 'const Astro = (() => {\n' + astro + 'return { moonAge };\n})();',
+                      read('splash', 'effect', 'contents', 'code', 'main.js'))
+    assert n == 1
+    write(f'{base}/contents/code/main.js', code)
+    fly = read('splash', 'effect', 'fly.glsl')
+    for name, head, words in (('fly_core.frag', '#version 140\nout vec4 fragColor;\n', dict(IN='in', TEXTURE='texture', RESULT='fragColor')),
+                              ('fly.frag', '', dict(IN='varying', TEXTURE='texture2D', RESULT='gl_FragColor'))):
+        write(f'{base}/contents/shaders/{name}', head + re.sub(r'\b(IN|TEXTURE|RESULT)\b', lambda w: words[w[0]], fly))
+
 
 if '--shader' in sys.argv:
     qsb = next((q for q in (shutil.which('qsb'), '/usr/lib/qt6/bin/qsb', os.path.join(ROOT, 'build/qsb/usr/lib/qt6/bin/qsb'))
                 if q and os.path.exists(q)), None)
     if not qsb:
         sys.exit('no qsb: it is in the package qt6-shader-baker')
-    for f in ('sky', 'clouds'):
-        subprocess.run([qsb, '--glsl', '300 es,130,150', '-o', os.path.join(ROOT, f'wallpaper/data/{f}.frag.qsb'),
-                        os.path.join(ROOT, f'wallpaper/{f}.frag')], check=True)
+    for where, f in (('wallpaper', 'sky'), ('wallpaper', 'clouds'), ('splash', 'moon')):
+        subprocess.run([qsb, '--glsl', '300 es,130,150', '-o', os.path.join(ROOT, f'{where}/data/{f}.frag.qsb'),
+                        os.path.join(ROOT, f'{where}/{f}.frag')], check=True)
 
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()
-konsole(); wallpaper(); live_wallpaper(); panel_icons(); global_theme()
+konsole(); wallpaper(); live_wallpaper(); panel_icons(); global_theme(); splash()
 for where, bg in plasma_style.grounds().items():
     readable(where, p.INK, bg)
     readable(where + ', dim text', p.INK_DIM, bg)

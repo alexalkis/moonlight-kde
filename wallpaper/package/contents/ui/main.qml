@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Alex Argiropoulos
 // SPDX-License-Identifier: GPL-2.0-or-later
+import QtCore
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -188,6 +189,12 @@ WallpaperItem {
         constellations: root.configuration.Constellations
     }
     Dissolve { id: dissolve; anchors.fill: parent; picture: picture }
+
+    // For the splash screen of the next login, whose moon turns into this one.
+    Settings { id: kept; location: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation) + "/moonlight/moon.ini"
+        Component.onCompleted: setValue("lean", root.lean) }
+    readonly property real lean: Astro.moonLean(place.lat, configuration.Looking)
+    onLeanChanged: kept.setValue("lean", lean)
 
     // What time it is in the show: under the moon, where desktop icons seldom are.
     Text {

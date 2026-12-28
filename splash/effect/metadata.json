@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Alex Argiropoulos" }],
+        "Category": "Appearance",
+        "Description": "When Moonlight's splash screen closes, its moon flies to its place in the wallpaper",
+        "EnabledByDefault": true,
+        "Id": "moonlight_login",
+        "License": "GPL-2.0-or-later",
+        "Name": "Moonlight Login"
+    },
+    "X-Plasma-API": "javascript"
+}

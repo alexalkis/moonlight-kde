@@ -455,7 +455,7 @@ horizon on the panel (`user-desktop-symbolic`) and in its menu (`desktop-symboli
 Other uses of those icon names share the artwork. The remaining icons come from Breeze Dark.
 To change just the icons on an existing desktop, select Moonlight under Colours & Themes →
 Icons. A launcher with a custom icon keeps it until reset to the default. The cursor stays
-as it was. There is no splash of ours yet, so it names Breeze's; without that, Plasma would look for one.
+as it was. The splash is ours too.
 
 Plasma treats the live wallpaper and the order of the window buttons as layout. Applying the layout is a
 separate choice there, and it replaces the panels and widgets with a new floating panel. Without it,
@@ -470,6 +470,34 @@ frames were switched on, and were misplaced when their order was changed.
 
 The theme has no settings program of its own.
 
+**The splash screen** is the moon alone on black, four and a half times the size of the wallpaper's. It begins in
+a total eclipse, and the shadow leaves it while Plasma loads. Then it flies to its place in the wallpaper, wanes to
+tonight's phase on the way, and the black lifts: far from the moon first, and around it only when it has landed, or
+there would be two moons.
+
+The splash cannot do that flight. On four logins it was up for 1.3 to 1.5 seconds; the desktop closes it when
+it is ready, and it is gone in the same millisecond. But KWin keeps the last picture of a closed window for its
+effects, so an effect of ours, `moonlight_login`, flies the moon in that picture. KWin finds it in the home
+folder and has it on from the next login; KDE's own Login effect can stay on. The splash tells the effect two things
+in its top left corner, in colours too dark to see: that it is ours, and how the moon leans. Any other splash
+fades in half a second, as with KDE's effect. The lean depends on the wallpaper's place and direction; the wallpaper keeps it in
+`~/.cache/moonlight/moon.ini` for the next login.
+
+The shadow waits with the first sliver of light until only the desktop is left to load, and then needs a second. If
+the desktop is quicker, the rest of the shadow goes during the flight. With animations switched off in Plasma, and
+without a graphics card, a full moon stands still. With another wallpaper the moon flies to the same place and fades.
+
+It was filmed in a KWin without a screen, with the splash's stages sent by hand: at 3840x2160 with a scale of 1.75, on two
+screens looking another way, at 2560x1080, on a portrait screen, with a desktop that was too quick, without a graphics card, and with Breeze's
+splash. When the stages come was measured on a whole login there. Real logins were tried on one screen, 3840x2160 in HDR. Not
+tried: X11, and screens of different sizes together.
+
+**HDR hides the splash, unless the login screen is in HDR too.** SDDM's login screen has display settings of its own. If
+it is not in HDR and the desktop is, the monitor changes over just as the splash starts, and the one we tried stayed
+black for about four seconds, longer than the whole eclipse. This goes for any splash. System Settings, Login
+Screen (SDDM), Apply Plasma Settings gives the login screen the desktop's settings, and then the eclipse was seen from
+the start. The effect could have waited for the monitor instead, but that makes every login longer.
+
 **The licence** is GPL-2.0-or-later, for the code and for the pictures the code paints: the text is in `LICENSE`.
 Like much of KDE, whoever passes on a changed version passes on its source too. Not under it is what came from others:
 NASA's pictures (the moon, the Milky Way) are generally not under
@@ -481,7 +509,7 @@ its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 
 
 - **Icons.** The folders in the mock-up are ours. The plan is to recolour Breeze's folders and leave
   the rest; a whole icon set is hundreds of drawings.
-- **Splash, lock screen and cursors.** None is drawn yet.
+- **Lock screen and cursors.** Neither is drawn yet.
 - **The horizon** may be too purple. It could go bluer and colder.
 - **TODO: the everyday eclipse should follow the real moon.** Outside a show the picture turns copper in every eclipse
   of the moon, also while the moon is below the horizon of the chosen place. `moonPlace()` in `sky.mjs` knows
@@ -518,7 +546,7 @@ wallpaper/            the live wallpaper
                       CatchUp.qml (turning to the present), seen.mjs (what each screen showed last), Show.qml (playing), Dissolve.qml, sky.mjs (the astronomy),
                       meteors.mjs (shooting stars), city.mjs (the city's hours), config.qml (the settings page)
   city.py             the lights of the city, for paint.py: streets, windows, cars
-  sky.frag            the shader of the picture; `build.py --shader` compiles both, and needs qt6-shader-baker
+  sky.frag            the shader of the picture; `build.py --shader` compiles all three, and needs qt6-shader-baker
   clouds.frag         the shader of the clouds, which sky.frag lays over the stars
   paint.py            paints the land and its relief, the city, the clouds and the moon; build.py runs it
   make_data.py        made data/stars.png and data/figures.png from the Yale catalogue, once
@@ -532,6 +560,13 @@ wallpaper/            the live wallpaper
   test/check_meteors.mjs  shower directions and paths across different screens, run with node
   test/check_city.mjs     the city's hours run smoothly round the clock, run with node
   test/check_sky.py   the astronomy against astropy; needs node and python3-astropy
+splash/               the splash screen, part of the Global Theme
+  Splash.qml          the eclipse, and when it goes on
+  moon.frag           its shader; `build.py --shader` compiles it
+  effect/             the KWin effect that flies the moon to the wallpaper: main.js, and fly.glsl, which
+                      build.py makes into two shaders
+  make_moon.py        made data/moon.jpg from NASA's map, once
+  data/               that and the compiled shader, committed
 mockup/
   desktop-at-*.png    the spec, as pictures
   build_mockup.py     draws them, as two web pages
