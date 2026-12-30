@@ -835,6 +835,43 @@ void Style::drawDial(const QStyleOptionComplex *option, QPainter *p, const QWidg
     p->restore();
 }
 
+void Style::drawTitleBar(const QStyleOptionComplex *option, QPainter *p, const QWidget *w) const
+{
+    const auto *tb = qstyleoption_cast<const QStyleOptionTitleBar *>(option);
+    if (!tb) {
+        return;
+    }
+    const Look look(tb->palette);
+    const bool active = tb->titleBarState & State_Active;
+    if (tb->subControls & SC_TitleBarLabel) {
+        const QRectF r = tb->rect;
+        const QColor top = look.native ? QColor(active ? Palette::RAISED : Palette::DUSK)
+                                       : active ? mix(look.window, look.ink, .06) : look.window;
+        const QColor foot = look.native ? QColor(active ? Palette::RAISED2 : Palette::INACTIVE)
+                                        : active ? mix(look.window, look.ink, .02) : mix(look.window, Qt::black, .04);
+        p->fillRect(r, down(r, top, foot));
+        layPaper(p, path(r), look.native ? Sheet::Window : Sheet::None);
+        if (!tb->text.isEmpty()) {
+            const QRect text = subControlRect(CC_TitleBar, tb, SC_TitleBarLabel, w).adjusted(6, 0, -6, 0);
+            p->save();
+            QFont font = p->font();
+            if (active) {
+                font.setWeight(QFont::DemiBold);
+            }
+            p->setFont(font);
+            p->setPen(active ? look.ink : look.dim);
+            const QString elided = QFontMetrics(font).elidedText(tb->text, Qt::ElideRight, text.width());
+            p->drawText(text, int(visualAlignment(tb->direction, Qt::AlignLeft) | Qt::AlignVCenter | Qt::TextSingleLine), elided);
+            p->restore();
+        }
+    }
+    if (tb->subControls & ~SC_TitleBarLabel) {
+        QStyleOptionTitleBar rest(*tb);
+        rest.subControls &= ~SC_TitleBarLabel;
+        KStyle::drawComplexControl(CC_TitleBar, &rest, p, w);
+    }
+}
+
 // ---- Qt's names for all of it -------------------------------------------------------
 
 void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *o, QPainter *p, const QWidget *w) const
@@ -1210,6 +1247,7 @@ void Style::drawComplexControl(ComplexControl control, const QStyleOptionComplex
     case CC_ScrollBar:  return drawScrollBar(o, p, w);
     case CC_ToolButton: return drawToolButton(o, p, w);
     case CC_Dial:       return drawDial(o, p, w);
+    case CC_TitleBar:   return drawTitleBar(o, p, w);
     case CC_GroupBox:
         if (const auto *g = qstyleoption_cast<const QStyleOptionGroupBox *>(o); g && !g->text.isEmpty()) {
             QFont font = p->font();

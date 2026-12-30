@@ -72,6 +72,7 @@ private:
     void drawScrollBar(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
     void drawToolButton(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
     void drawDial(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
+    void drawTitleBar(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
 
     int mnemonics(const QStyleOption *option, const QWidget *widget) const;
 
