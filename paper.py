@@ -11,8 +11,8 @@ from PIL import Image
 import palette as p
 
 N = 1024
-SOFT = .5       # every paper surface but menus
-MENU = .25      # small, and full of text
+SOFT = .40      # every paper surface but menus
+MENU = .22      # small, and full of text
 
 
 @functools.cache
@@ -30,7 +30,8 @@ def sheet():
         for _ in range(int(r.uniform(12, 60))):
             fibres[int(y) % N, int(x) % N] = high
             x += np.cos(a); y += np.sin(a); a += bend
-    h = .8 * noise(1.3) + 1.5 * noise(2.6) + .45 * unit(blur(fibres, .8))
+    # Narrow fibres have steeper sides. Keep them low so they catch less light.
+    h = .8 * noise(1.3) + 1.5 * noise(2.6) + .32 * unit(blur(fibres, .65))
     lit = (h - np.roll(h, 1, 1)) + (np.roll(h, -1, 0) - h)
     lit = np.clip(unit(-lit), -3, 3)     # a slope that faces the upper right is lit
     return 3.8 * unit(lit) + 1.1 * noise(22)

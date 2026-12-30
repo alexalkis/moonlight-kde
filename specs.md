@@ -42,8 +42,9 @@ tint, and the current one its edge, but the name is not lit (§6, step 4).
 
 **Surfaces are soft paper.** Title bars, toolbars, sidebars, dialogs, menus and the panel are dark
 paper, and the moon lights its bumps from the upper right. Whatever you read or press is smooth: file
-lists, editors, the terminal, fields and buttons. Menus have it at half the strength of the rest,
-because they are small and full of text. If you notice the paper before the words, it is too strong.
+lists, editors, the terminal, fields and buttons. The paper is at 40% strength on windows and
+the panel. Menus, popups and tooltips use 22% because they are small and full of text.
+If you notice the paper before the words, it is too strong.
 
 **The panel** floats at the bottom and runs the full width. The clock and the tray stay in the
 corner the hand expects, and it does not get cramped with ten windows open.
@@ -78,13 +79,13 @@ the lamp on purpose, because the lamp is not a warning.
 **Text has to be readable.** `build.py` checks the text colours of the colour scheme, the terminal and
 the Plasma style against their backgrounds, and stops if any is under 4.5:1. For the application style
 it checks 51 pairs, listed in `style/grounds.py`, with the paper at its lightest and the pointer on it;
-the tightest is dim text on a chosen tab, 4.9:1. Ordinary text is far over: `INK` is
+the tightest is dim text on a chosen tab, 4.98:1. Ordinary text is far over: `INK` is
 14.7:1 on `NIGHT` and 13.4:1 on `DUSK`. Disabled text has to be 3:1 in
 applications, and is not checked in Plasma, which derives it.
 
 The paper (§2) comes from `paper.py`, as a tile laid over the surface's colour. It is drawn one tile
 pixel to one screen pixel, whatever the desktop's scale: scaled, it blurs. At its lightest point on
-`DUSK`, `INK` is still 12.4:1 and `INK_DIM` 6.9:1. The pictures here are 1920x1080, half the size of
+`DUSK`, `INK` is still 12.47:1 and `INK_DIM` 6.9:1. The pictures here are 1920x1080, half the size of
 the screen it was chosen on, so they show the paper a little weaker than it is.
 
 The terminal's black is lifted off the background, or black text would vanish on it. Its bright
