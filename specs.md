@@ -167,8 +167,8 @@ own copy of the colour scheme, so it looks the same whatever scheme the applicat
   minimised, and an app with several windows has a second dot beside its mark. An app that wants
   attention is in the warning orange. With names beside the icons, the lamp is as much longer as the
   button is wider. The panel has 16-pixel corners and eight pixels of space at each end.
-  The Moonlight layout adds eight pixels to Plasma's default height and sets tray spacing to
-  Large. Digital Clock uses IBM Plex Sans Medium at 14 pt with the smaller date below it
+  The Moonlight layout adds eight pixels to Plasma's default height and keeps tray spacing
+  at Normal. Digital Clock uses IBM Plex Sans Medium at 14 pt with the smaller date below it
   (`ddd d MMM`). Plasma shares the weight between the two lines. Updating the theme keeps
   an existing panel's height and widget settings.
 - **Popups** have a window's edge and shadow, and paper at a menu's strength, because they are small and
@@ -492,8 +492,15 @@ Recipes or Projects the drawing can be chosen in Dolphin's Properties as `folder
 `folder-projects`. The theme doesn't choose a drawing by the directory's name.
 
 To change just the icons on an existing desktop, select Moonlight under Colours & Themes →
-Icons. A launcher with a custom icon keeps it until reset to the default. The cursor stays
-as it was. The splash is ours too.
+Icons. A launcher with a custom icon keeps it until reset to the default.
+
+**Cursors.** `cursors.py` builds the Moonlight cursor theme (`moonlight_cursors`) in lamplight amber,
+lit from the upper right in a `DEEP` indigo casing so it stays legible over dark surfaces, solid amber
+selections and light web pages. It writes both Plasma 6 scalable SVGs (`cursors_scalable/`) and
+multi-size Xcursor binaries (`cursors/`, 24 to 72 nominal) for XWayland, GTK and legacy applications,
+covering all 47 canonical Breeze cursors and their aliases, with a 24-frame orbiting lunar ring for
+`wait` and `progress`. It inherits `breeze_cursors` as a fallback and is selected by the Global Theme
+automatically (`kcminputrc`/`Mouse`/`cursorTheme`). The splash is ours too.
 
 Plasma treats the live wallpaper and the order of the window buttons as layout. Applying the layout is a
 separate choice there, and it replaces the panels and widgets with a new floating panel. Without it,
@@ -545,7 +552,7 @@ its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 
 
 ## 7. Not decided
 
-- **Lock screen and cursors.** Neither is drawn yet.
+- **Lock screen.** Not drawn yet.
 - **The horizon** may be too purple. It could go bluer and colder.
 - **TODO: the everyday eclipse should follow the real moon.** Outside a show the picture turns copper in every eclipse
   of the moon, also while the moon is below the horizon of the chosen place. `moonPlace()` in `sky.mjs` knows
@@ -562,6 +569,7 @@ LICENSE               GPL-2.0-or-later
 palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
 icons.py              the folders, documents and panel icons in three size ranges
+cursors.py            the amber cursor theme: Plasma 6 scalable SVGs and Xcursor binaries; needs librsvg2-bin
 plasma_style.py       the Plasma style, as SVGs; build.py runs it
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
 install.sh            builds and installs all of it; --home does without root, --uninstall undoes it

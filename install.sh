@@ -26,7 +26,7 @@ quick=moonlight/quickpaper.so      # paper for QML windows; the style loads it
 
 if [ "$1" = --uninstall ]; then
     for f in plasma/look-and-feel/moonlight plasma/desktoptheme/moonlight plasma/wallpapers/moonlight.sky wallpapers/MoonlightAthens \
-             icons/moonlight color-schemes/Moonlight.colors konsole/Moonlight.colorscheme kwin/effects/moonlight_login; do
+             icons/moonlight icons/moonlight_cursors color-schemes/Moonlight.colors konsole/Moonlight.colorscheme kwin/effects/moonlight_login; do
         [ -e "$share/$f" ] && rm -r "${share:?}/$f" && echo "removed $share/$f"
     done
     root=()
@@ -40,7 +40,7 @@ if [ "$1" = --uninstall ]; then
 fi
 
 # What it takes to build. try.sh can do with development packages unpacked under build/.
-need=(python3 python3-numpy python3-pil fonts-ibm-plex)
+need=(python3 python3-numpy python3-pil librsvg2-bin fonts-ibm-plex)
 if [ "$1" != --home ]; then
     [ -n "$plugins" ] || die "found no window frames of Plasma 6.3 or later; ./install.sh --home does without"
     need+=(cmake make g++ qt6-base-dev qt6-declarative-dev)
@@ -93,7 +93,8 @@ It asks what to apply. "Desktop and window layout" brings the live wallpaper, bu
 panels and widgets with new ones. To keep yours, leave it out and choose the wallpaper by hand:
 right-click the desktop, Desktop and Wallpaper, Wallpaper type: Moonlight.
 The splash screen, a moon coming out of an eclipse, is there from the next login.
-If you had Moonlight on before it had one, choose it once: Colours & Themes, Splash Screen: Moonlight.
+If you had Moonlight on before it had a splash or cursor theme, choose them once under Colours & Themes
+(Splash Screen: Moonlight, Cursors: Moonlight), or re-apply the Global Theme.
 If your screen is in HDR and stays black instead, the login screen is not in HDR yet: Login Screen (SDDM),
 Apply Plasma Settings.
 Plasma does not remember what you had. The Global Theme page can save it as a theme of your own first.

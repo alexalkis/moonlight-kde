@@ -8,7 +8,7 @@ from the package qt6-shader-baker, and what comes out is committed."""
 import json, os, re, shutil, subprocess, sys
 import numpy as np
 from PIL import Image
-import icons, palette as p, plasma_style
+import cursors, icons, palette as p, plasma_style
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'style'))
 import grounds as style_grounds
 
@@ -195,6 +195,9 @@ font=IBM Plex Sans,10
 [kdeglobals][Icons]
 Theme=moonlight
 
+[kcminputrc][Mouse]
+cursorTheme=moonlight_cursors
+
 [plasmarc][Theme]
 name=moonlight
 
@@ -222,7 +225,7 @@ for (const p of panels()) {
     for (const widget of p.widgets()) {
         if (widget.type === "org.kde.plasma.systemtray") {
             widget.currentConfigGroup = ["General"]
-            widget.writeConfig("iconSpacing", 6) // Large
+            widget.writeConfig("iconSpacing", 2) // Normal (8 px instead of Large's 24 px)
         } else if (widget.type === "org.kde.plasma.digitalclock") {
             widget.currentConfigGroup = ["Appearance"]
             widget.writeConfig("dateFormat", "custom")
@@ -279,9 +282,19 @@ if '--shader' in sys.argv:
         subprocess.run([qsb, '--glsl', '300 es,130,150', '-o', os.path.join(ROOT, f'{where}/data/{f}.frag.qsb'),
                         os.path.join(ROOT, f'{where}/{f}.frag')], check=True)
 
+def cursor_theme():
+    """Cached in build/cursors so repeated runs only re-render when cursors.py or palette.py changes."""
+    cache = os.path.join(ROOT, 'build', 'cursors', cursors.THEME)
+    marker = os.path.join(cache, 'cursors', 'wait')
+    sources = [os.path.join(ROOT, f) for f in ('cursors.py', 'palette.py')]
+    if not os.path.exists(marker) or os.path.getmtime(marker) < max(map(os.path.getmtime, sources)):
+        cursors.generate(cache)
+    shutil.copytree(cache, os.path.join(OUT, 'icons', cursors.THEME), symlinks=True)
+
+
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()
-konsole(); wallpaper(); live_wallpaper(); icons.generate(write); global_theme(); splash()
+konsole(); wallpaper(); live_wallpaper(); icons.generate(write); cursor_theme(); global_theme(); splash()
 for where, bg in plasma_style.grounds().items():
     readable(where, p.INK, bg)
     readable(where + ', dim text', p.INK_DIM, bg)
@@ -290,5 +303,7 @@ for text in style_grounds.texts():
 plasma_style.write(os.path.join(OUT, 'plasma', 'desktoptheme', 'moonlight'), scheme)
 if '--install' in sys.argv:
     share = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
-    shutil.copytree(OUT, share, dirs_exist_ok=True)
+    # Replace the cursor directory cleanly so existing symlinks never collide.
+    shutil.rmtree(os.path.join(share, 'icons', cursors.THEME), ignore_errors=True)
+    shutil.copytree(OUT, share, dirs_exist_ok=True, symlinks=True)
     print('installed in', share)
