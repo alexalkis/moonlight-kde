@@ -292,9 +292,10 @@ def tasks():
                 frame(s, where + name, fill, rest, r, inset, mark)
             frame(s, f'{where}{name}-hover', fill, hover, r, inset, mark)
     frame(s, 'progress', p.MOON, .2, r, inset)
-    s.margins(4, 4, 8, 4, 'normal-')
-    s.margins(4, 4, 4, 8, 'west-normal-')
-    s.margins(4, 8, 4, 4, 'east-normal-')
+    # Two more pixels around the icons, keeping the extra four for the lamp.
+    s.margins(6, 6, 10, 6, 'normal-')
+    s.margins(6, 6, 6, 10, 'west-normal-')
+    s.margins(6, 10, 6, 6, 'east-normal-')
     # One mark more beside the first: this app has several windows open.
     dot = lambda x0, y0: box(3, 3, p.MARK, dx=x0, dy=y0, r=1.5)
     for side in ('bottom', 'top'):

@@ -5,8 +5,10 @@ Use square canvases so Qt centres and scales folders and sheets alike."""
 import palette as p
 
 
-def svg(size, drawing):
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">
+def svg(size, drawing, inset=0):
+    # Dolphin owns its grid. Leave space between the drawings inside each cell.
+    extent = size + 2 * inset
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="{-inset} {-inset} {extent} {extent}">
 {drawing}
 </svg>
 '''
@@ -80,7 +82,7 @@ def folder(mark, size, opened=False):
 <rect x="10" y="{light}" width="60" height="12" fill="url(#light)"/>
 <path d="{front}" fill="url(#flap)"/>
 <path d="{rim}" fill="none" stroke="{p.FLAP_EDGE}" stroke-width="{width}" stroke-linecap="round"/>
-<g transform="translate(40 {49 if small else 47.5}) scale({scale}) translate(-12 -12)" fill="none" stroke="{p.GLYPH}" stroke-width="{weight}" stroke-linecap="round" stroke-linejoin="round">{mark}</g>''')
+<g transform="translate(40 {49 if small else 47.5}) scale({scale}) translate(-12 -12)" fill="none" stroke="{p.GLYPH}" stroke-width="{weight}" stroke-linecap="round" stroke-linejoin="round">{mark}</g>''', inset=0 if small else 2)
 
 
 def documents(small):
@@ -125,7 +127,7 @@ def sheet(colour, mark, size):
 <path d="M41 2v10a5 5 0 0 0 5 5h10z" fill="{p.FOLD}"/>
 <path d="M15 3h26L55 17v42" fill="none" stroke="{p.SHEET_EDGE}" stroke-width="{rim}"/>
 <g transform="translate(33 37) scale({scale}) translate(-12 -12)" fill="none" stroke="{colour}" stroke-width="{weight}" stroke-linecap="round" stroke-linejoin="round">{mark}</g>
-</g>''')
+</g>''', inset=0 if size == 22 else 2)
 
 
 def drawings(size):
@@ -133,6 +135,8 @@ def drawings(size):
     places['folder-open'] = folder('', size, opened=True)
     # Kickoff and Peek at Desktop also request the symbolic names.
     places['start-here-kde start-here-kde-symbolic start-here-kde-plasma start-here-kde-plasma-symbolic'] = LAUNCHER
+    # Kubuntu's kicker-kickoff-icon.js chooses this on a fresh panel.
+    places['start-here-kubuntu start-here-kubuntu-symbolic'] = LAUNCHER
     places['user-desktop-symbolic desktop-symbolic'] = DESKTOP
     files = {'inode-directory': places['folder']}
     for names, (colour, mark) in documents(size == 22).items():

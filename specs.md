@@ -160,7 +160,9 @@ own copy of the colour scheme, so it looks the same whatever scheme the applicat
   a solid one. The app in front has a lamp under its icon. Others that run have a dim mark, dimmer if
   minimised, and an app with several windows has a second dot beside its mark. An app that wants
   attention is in the warning orange. With names beside the icons, the lamp is as much longer as the
-  button is wider.
+  button is wider. The Moonlight layout adds four pixels to Plasma's default panel height.
+  Task icons have two more pixels of padding on each side. Updating the theme keeps an existing
+  panel's height.
 - **Popups** have a window's edge and shadow, and paper at a menu's strength, because they are small and
   full of text. Tooltips are the same on `RAISED`, with a small shadow.
 - **A chosen row** is a tint. The name is not lit: its colour is not the style's to set. A row is solid
@@ -188,6 +190,10 @@ that every control is ours to look after.
 - **Controls** have a look for the pointer, for being held down, for keyboard focus (an amber ring) and
   for being disabled. The chosen tab is what the mock-up does not show; it has the panel's lamp under it.
 - **Selections** are the tint and the lit name, in lists, trees and sidebars.
+- **Spacing.** A sidebar row has five more pixels of height than an ordinary text row.
+  Dolphin's Places dock has six extra pixels on either side. The toolbar has seven pixels
+  around its contents, and menu rows allow eight above and below the text. Details and compact
+  lists keep their density. Qt icon grids get four extra pixels per cell in both directions.
 - **Enter does what it did in Breeze.** Only the buttons at a dialog's foot can be the default one.
 - **Other colour schemes.** Where the palette is not Moonlight's, controls are drawn from that palette
   and have no paper. System Settings needs it for its previews.
@@ -197,6 +203,8 @@ What the mock-up shows and a style cannot do:
 - **The amber label on a selected file.** Dolphin paints its files itself. It takes one accent colour
   from us, for the tint and the edge, and draws the name in the ordinary text colour. The mock-up is
   wrong there, and this is right.
+- **Dolphin's grid spacing.** Dolphin chooses its own cell sizes. The medium and large Moonlight
+  folder and document drawings leave a little space inside the icon. Thumbnails keep their size.
 - **The glow round the default button and the switch.** A widget cannot paint outside itself.
 - **QML pages.** System Settings gets our buttons, fields and foot, but its lists have the colour
   scheme's solid amber row. Its pages have paper by other means (below). QML programs that are not built on widgets do not

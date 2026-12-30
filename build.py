@@ -210,7 +210,10 @@ ButtonsOnRight=HIAX
     # The only way a Global Theme can choose a wallpaper that is not a picture. Plasma runs it
     # on a new desktop, or if asked for the layout, after taking the old panels away.
     write(f'{base}/contents/layouts/org.kde.plasma.desktop-layout.js', """loadTemplate("org.kde.plasma.desktop.defaultPanel")
-for (const p of panels()) p.floating = true
+for (const p of panels()) {
+    p.floating = true
+    p.height += 4
+}
 for (const d of desktops()) d.wallpaperPlugin = "moonlight.sky"
 """)
     shutil.copytree(os.path.join(ROOT, 'previews'), os.path.join(OUT, base, 'contents', 'previews'))

@@ -49,6 +49,8 @@ static constexpr int Pad = 12;     // from a field's or a button's edge to its t
 static constexpr int Arrow = 28;   // the part of a drop-down list or a spin box with the arrow
 static constexpr int Mark = 18;    // a tick box
 static constexpr int PopupRadius = 10;
+static constexpr int SidebarInset = 6;
+static constexpr int MenuPadding = 16; // above and below the text together
 
 static int lineHeight(const QStyleOption *o)
 {
@@ -240,6 +242,14 @@ void Style::polish(QWidget *w)
     } else if (auto *area = qobject_cast<QAbstractScrollArea *>(w)) {
         area->viewport()->setAttribute(Qt::WA_Hover);
         w->installEventFilter(this);
+        // Dolphin's Places delegate positions both the headings and the icons itself.
+        // Give the whole view a gutter, including the scrollbar, in its dock.
+        if (w->inherits("KFilePlacesView")) {
+            if (auto *dock = qobject_cast<QDockWidget *>(w->parentWidget()); dock && dock->contentsMargins().isNull()) {
+                dock->setContentsMargins(SidebarInset, 0, SidebarInset, 0);
+                dock->setProperty("_moonlightPlacesInset", true);
+            }
+        }
         if (w->inherits("KItemListContainer")) {
             // Dolphin lays the accent colour over the view itself, at 32% behind a file that is
             // selected and whole round the current one. With this one that is a tint, and a dim edge.
@@ -285,6 +295,12 @@ void Style::polish(QWidget *w)
 void Style::unpolish(QWidget *w)
 {
     w->removeEventFilter(this);
+    if (qobject_cast<QDockWidget *>(w) && w->property("_moonlightPlacesInset").toBool()) {
+        if (w->contentsMargins() == QMargins(SidebarInset, 0, SidebarInset, 0)) {
+            w->setContentsMargins(0, 0, 0, 0);
+        }
+        w->setProperty("_moonlightPlacesInset", QVariant());
+    }
     if (isPopup(w)) {
         w->setAttribute(Qt::WA_TranslucentBackground, false);
     }
@@ -509,7 +525,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_DockWidgetSeparatorExtent:
         return 1;
     case PM_ToolBarItemMargin:
-        return 5;
+        return 7;
     case PM_ToolBarItemSpacing:
         return 4;
     case PM_ToolBarSeparatorExtent:
@@ -567,11 +583,26 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     }
 }
 
-/** Kate's path is a list laid out in a line, measured by Kate with no room to spare. */
-static bool tight(const QWidget *w)
+struct ItemSpacing {
+    int inset;   // on each side
+    int padding; // above and below the text together
+};
+
+static ItemSpacing itemSpacing(const QWidget *w)
 {
     const auto *list = qobject_cast<const QListView *>(w);
-    return list && list->flow() == QListView::LeftToRight && list->viewMode() == QListView::ListMode;
+    if (list && list->viewMode() == QListView::ListMode) {
+        if (list->flow() == QListView::LeftToRight) {
+            return {0, 8}; // Kate measures its breadcrumb path with no room to spare
+        }
+        if (list->inherits("KFilePlacesView")) {
+            return {6, 13}; // the dock provides the extra inset
+        }
+        if (list->frameShape() == QFrame::NoFrame && list->viewport()->backgroundRole() == QPalette::Window && !inDropDown(w)) {
+            return {6 + SidebarInset, 13};
+        }
+    }
+    return {6, 8};
 }
 
 QSize Style::sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &size, const QWidget *widget) const
@@ -621,15 +652,20 @@ QSize Style::sizeFromContents(ContentsType type, const QStyleOption *option, con
                 return m->text.isEmpty() ? QSize(20, 11) : QSize(m->fontMetrics.horizontalAdvance(m->text) + 24, lineHeight(m) + 12);
             }
             const int columns = (m->menuHasCheckableItems ? Mark + 9 : 0) + (m->maxIconWidth ? 16 + 11 : 0);
-            return QSize(size.width() + 10 + columns + 34, std::max({lineHeight(m) + 12, 28, size.height()}));
+            return QSize(size.width() + 10 + columns + 34, std::max({lineHeight(m) + MenuPadding, 32, size.height()}));
         }
         break;
     case CT_MenuBarItem:
         return size + QSize(18, 10);
     case CT_ItemViewItem: {
-        QSize s = KStyle::sizeFromContents(type, option, size, widget);
-        const int least = lineHeight(option) + (inDropDown(widget) ? 12 : 8);
-        return QSize(s.width() + (tight(widget) ? 0 : 12), std::max(s.height(), least));
+        const QSize s = KStyle::sizeFromContents(type, option, size, widget);
+        const auto spacing = itemSpacing(widget);
+        const int padding = inDropDown(widget) ? MenuPadding : spacing.padding;
+        QSize cell(s.width() + 2 * spacing.inset, std::max(s.height(), lineHeight(option) + padding));
+        if (const auto *list = qobject_cast<const QListView *>(widget); list && list->viewMode() == QListView::IconMode) {
+            cell += QSize(4, 4);
+        }
+        return cell;
     }
     case CT_HeaderSection: {
         const QSize s = KStyle::sizeFromContents(type, option, size, widget);
@@ -677,8 +713,9 @@ QRect Style::subElementRect(SubElement element, const QStyleOption *option, cons
     case SE_ItemViewItemFocusRect: {
         // A little air inside the rounded row.
         QStyleOptionViewItem in(*qstyleoption_cast<const QStyleOptionViewItem *>(option));
-        if (element != SE_ItemViewItemFocusRect && in.decorationPosition != QStyleOptionViewItem::Top && !tight(widget)) {
-            in.rect.adjust(6, 0, -6, 0);
+        if (element != SE_ItemViewItemFocusRect && in.decorationPosition != QStyleOptionViewItem::Top) {
+            const int inset = itemSpacing(widget).inset;
+            in.rect.adjust(inset, 0, -inset, 0);
         }
         return KStyle::subElementRect(element, &in, widget);
     }
