@@ -78,6 +78,25 @@ def district(x, z):
     return which
 
 
+def neighbourhood(px, pz):
+    """Where the houses and lamps gather, in the coordinates of the plain."""
+    which = district(px, pz); t, b = TURN[which], BLOCK[which]
+    u, v = (px * np.cos(t) + pz * np.sin(t)) / b, (-px * np.sin(t) + pz * np.cos(t)) / b * 1.5
+    street = np.exp(-(np.minimum(abs(u - np.round(u)), abs(v - np.round(v))) / .11)**2)
+    lost = np.clip((pz - 6) / 7, 0, .75); street = street * (1 - lost) + .55 * lost     # far off no street is to be seen
+    avenue = np.full(px.size, 9.)
+    for line in AVENUES:
+        for (ax, az), _, _ in along(line, .15): avenue = np.minimum(avenue, (px - ax)**2 + (pz - az)**2)
+    park = np.ones(px.size)
+    for ax, az, across, deep in PARKS: park *= np.clip((((px - ax) / across)**2 + ((pz - az) / deep)**2 - .75) * 2.5, 0, 1)
+    # Leave dark blocks between neighbourhoods, but keep the avenues through them.
+    busy = np.clip((crowd(px, pz, 1.9) - .22) / .56, 0, 1)
+    district_light = (.09 + 1.85 * LIVELY[which]**1.8) * (.16 + 2.05 * busy**1.4)
+    houses = district_light * (.23 + 1.1 * street)
+    lamps = .31 * street * (.14 + LIVELY[which]) * (.36 + 1.15 * busy)
+    return houses, .54 * np.exp(-avenue / .055), lamps, park
+
+
 def city(cv, y0, y1, front):
     """The part of it between two heights. The front part comes before the rock of the Acropolis."""
     left, wide, top = int(cv.xx[0, 0]), cv.xx.shape[1], int(cv.yy[0, 0])
@@ -93,12 +112,12 @@ def city(cv, y0, y1, front):
                 if not seen(u, v): continue
                 near = min(1, 4.5 / z)
                 cv.splat(cv.lights, u, v, .72 + .85 * near, WHITE if n in NEW_LAMPS else SODIUM,
-                         (.40 + .42 * near) * min(1, apart / 6) * r.uniform(.6, 1.1) * edge(v))
+                         (.32 + .39 * near) * min(1, apart / 6) * r.uniform(.6, 1.1) * edge(v))
         for (x, z), (tx, tz), apart in along(avenue, .045):
             for side, colour in ((-1, HEAD), (1, TAIL)):
                 if r.random() < .5: continue
                 u, v = on_screen(x - tz * .014 * side + r.normal() * .003, z + tx * .014 * side)
-                if seen(u, v): cv.splat(cv.cars, u, v, .7 + 1.6 / z, colour, (.30 + .45 * r.random()) * min(1, apart / 4) * edge(v))
+                if seen(u, v): cv.splat(cv.cars, u, v, .7 + 1.6 / z, colour, (.24 + .42 * r.random()) * min(1, apart / 4) * edge(v))
 
     # One window to a cell, or none.
     w, h = CELL
@@ -108,19 +127,10 @@ def city(cv, y0, y1, front):
     size = np.clip(.74 + 2.2 / distance, .84, 1.38) * r.choice([.88, 1, 1.12], cx.size)
     x, y = (c + (r.random(cx.size) - .5) * (side - 2.5 * size).clip(.9) for c, side in ((cx, w), (cy, h)))
     px, pz = on_plain(x, y + r.random(cx.size) * 22 / distance)      # it is up a house, whose foot is further down
-    which = district(px, pz); t, b = TURN[which], BLOCK[which]
-    u, v = (px * np.cos(t) + pz * np.sin(t)) / b, (-px * np.sin(t) + pz * np.cos(t)) / b * 1.5
-    street = np.exp(-(np.minimum(abs(u - np.round(u)), abs(v - np.round(v))) / .11)**2)
-    lost = np.clip((pz - 6) / 7, 0, .75); street = street * (1 - lost) + .55 * lost     # far off no street is to be seen
-    avenue = np.full(cx.size, 9.)
-    for line in AVENUES:
-        for (ax, az), _, _ in along(line, .15): avenue = np.minimum(avenue, (px - ax)**2 + (pz - az)**2)
-    park = np.ones(cx.size)
-    for ax, az, across, deep in PARKS: park *= np.clip((((px - ax) / across)**2 + ((pz - az) / deep)**2 - .75) * 2.5, 0, 1)
+    houses, avenue, lamps, park = neighbourhood(px, pz)
     group = np.where(distance < 5, 3, 2)
     full = FULL[(column // group + 7919 * (row // (group + 1)) + 31 * group) % len(FULL)]
-    much = (.16 + 1.5 * LIVELY[which]**1.5) * (.25 + 1.5 * crowd(px, pz, 1.9)) * (.35 + .65 * street) * (.18 + 1.9 * full)
-    much += .45 * np.exp(-avenue / .055) * (.3 + full)
+    much = houses * (.18 + 1.9 * full) + avenue * (.3 + full)
     much *= park * (.45 + .55 * np.exp(-((x - 2300) / 1700)**2))
     lit = r.random(cx.size) < np.minimum(much, .93)
     for i in np.flatnonzero(lit):
@@ -133,7 +143,7 @@ def city(cv, y0, y1, front):
             inside = [np.clip((side / 2 - abs(d - c) - .5) / 1.2, 0, 1) for d, c, side in ((dx, cx[i], w), (dy, cy[i], h))]
             glow = np.exp(-((dx - x[i])**2 + (dy - y[i])**2) / (2 * s * s)) * inside[0] * inside[1]
             cv.windows[part] += (bright * edge(y[i]) * glow * cv.a[part])[..., None] * colour
-    lamp = ~lit & (r.random(cx.size) < .26 * street * park * (.25 + LIVELY[which]))
+    lamp = ~lit & (r.random(cx.size) < lamps * park)
     for i in np.flatnonzero(lamp):
         if not seen(x[i], y[i]): continue
         cv.splat(cv.lights, x[i], y[i], size[i], SODIUM, (.28 + .42 * r.random()) * edge(y[i]))

@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import palette as P
 from city import city
+from landscape import cypresses, lamplight
 
 SPAN, LEFT, TOP, FOOT = 7680, -1920, 1440, 2160     # the land starts below 1440
 H = FOOT - TOP
@@ -247,18 +248,7 @@ def foreground(near):
     silver = Image.new('L', fg.size); rim = ImageDraw.Draw(silver)
     at = lambda x: int(near[int(x) - LEFT])
     X, Y = -LEFT, -TOP
-    def cypress(r, x, h):
-        b = near[int(x) - LEFT] + 14; w = h * .115; j = 0
-        for i in range(int(h)):
-            u = i / h; j = .7 * j + .9 * r.normal()
-            ww = max(.6, w * u**.72 * (1 - .5 * max(0, (u - .70) / .30)**2) * 1.18 + j * min(1, u * 4)); y = b - h + i + Y
-            dr.line([(x - ww + X, y), (x + ww + X, y)], fill=(13, 15, 34, 255))
-            rim.line([(x + max(-ww, ww - 2.2) + X, y), (x + ww + X, y)], fill=82)
-    r = np.random.default_rng(77)
-    for x, h in ((150, 250), (222, 330), (300, 235), (905, 300), (975, 220), (1300, 190), (1352, 250), (1960, 170),
-                 (2016, 215), (2610, 190), (3700, 260), (3772, 200)): cypress(r, x, h)
-    for x, h in ((-1690, 240), (-1622, 310), (-1010, 200), (-420, 270), (-350, 215), (4190, 230), (4640, 280),
-                 (4706, 210), (5330, 250), (5400, 320)): cypress(r, x, h)
+    cypresses(dr, near, LEFT, TOP, rim)
     gx = 590; gb = max(at(x) for x in range(gx, gx + 190)) + 8
     def box(f, a, b, c, d, fill, *more, **kw): f([gx + a + X, gb + b + Y, gx + c + X, gb + d + Y], *more, fill=fill, **kw)
     box(dr.rectangle, 0, -104, 190, 20, (30, 34, 68, 255))
@@ -337,7 +327,7 @@ def land(out):
     cv = Canvas()
     far = ridge(1690, 90, .46, 3, lambda x: -230 * np.exp(-((x - 1250) / 950)**2) - 90 * np.exp(-((x - 2500) / 600)**2)
                 - 120 * np.exp(-((x + 1500) / 700)**2) - 110 * np.exp(-((x - 5100) / 800)**2))
-    cv.land(far, P.HILLS[0], 330, .74); cv.slopes(far, 0)
+    cv.land(far, P.HILLS[0], 280, .52); cv.slopes(far, 0)
     city_hill = ridge(1735, 70, .48, 8, lambda x: -70 * np.exp(-((x - 500) / 500)**2))
     cv.land(city_hill, P.HILLS[1], 200, .54); cv.slopes(city_hill, 1)
     city(cv, 1752, 1960, False)
@@ -355,8 +345,7 @@ def land(out):
     fg, rim, gx, gb = foreground(near)
     before = [im.copy() for im in (cv.right, cv.up, cv.lies)]
     cv.front(cv.paste(fg, LEFT, TOP, moonlight=rim), near, gx, gb, before)
-    # a lamp, not a floodlight: it is for finding, not for noticing
-    cv.splat(cv.c, gx + 42, gb - 50, 20, np.array([1, .62, .25]), .07); cv.splat(cv.c, gx + 95, gb - 22, 34, np.array([1, .58, .22]), .08)
+    lamplight(cv.c, gx - LEFT, gb - TOP)
     a = cv.a.clip(0, 1); c = cv.c / np.maximum(a, 1e-3)[..., None]
     whole = np.dstack([c, a]); whole[a < .003] = 0
     byte = lambda f: (f.clip(0, 1) * 255 + .5).astype(np.uint8)

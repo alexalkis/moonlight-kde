@@ -4,10 +4,16 @@
 """Paints Moonlight's wallpaper, Athens. The stars are the real ones (Yale catalogue,
 from stars.inc) facing east over Athens, 2026-12-24 21:00 local. The moon is
 in tonight's phase but placed by hand: it is the light source of the whole theme."""
-import re, os
+import re, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import palette as P
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'wallpaper'))
+from city import neighbourhood, on_plain
+from landscape import cypresses, lamplight
+
 W, H = 3840, 2160
 rng = np.random.default_rng(24)
 HOR = 1720
@@ -15,7 +21,7 @@ hexc = lambda s: np.array([int(s[i:i+2], 16) for i in (0, 2, 4)], float) / 255
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 
 # --- sky
-stops = [(0, '070a1c'), (.30, '0d1230'), (.58, '1a1f4a'), (.80, '35305f'), (.93, '64476c'), (1, '8f6067')]
+stops = [(t, c[1:]) for t, c in P.SKY]
 t = np.clip(np.arange(H) / HOR, 0, 1)
 sky = np.stack([np.interp(t, [s[0] for s in stops], [hexc(s[1])[c] for s in stops]) for c in range(3)], 1)
 img = np.repeat(sky[:, None, :], W, 1).astype(np.float32)
@@ -106,23 +112,27 @@ def ridge(base, amp, rough, seed, extra=None):
         y += (p[i]*(1-f_)+p[i+1]*f_-.5)*rough**o
     y = base - amp*y
     return y if extra is None else y + extra(x)
-def land(y, top, bot, depth):
+def land(y, colours, depth):
+    top, bot = (c[1:] for c in colours)
     c = np.clip(yy - y[None, :], 0, 1)[..., None]
     g = np.clip((yy-y[None, :])/depth, 0, 1)[..., None]
     global img
     img = img*(1-c) + (hexc(top)*(1-g)+hexc(bot)*g).astype(np.float32)*c
 hym = lambda x: -230*np.exp(-((x-1250)/950)**2) - 90*np.exp(-((x-2500)/600)**2)
-land(ridge(1690, 90, .46, 3, hym), '3a3562', '6a4c69', 330)
-land(ridge(1735, 70, .48, 8, lambda x: -70*np.exp(-((x-500)/500)**2)), '2a2850', '50395a', 200)
+land(ridge(1690, 90, .46, 3, hym), P.HILLS[0], 280)
+land(ridge(1735, 70, .48, 8, lambda x: -70*np.exp(-((x-500)/500)**2)), P.HILLS[1], 200)
 def lights(y0, y1, count, lo, hi, gain):
-    for _ in range(count):
-        u = rng.random(); y = y0+(y1-y0)*u; x = rng.random()*W
-        if rng.random() > .35+.65*np.exp(-((x-2500)/1300)**2): continue
+    u = rng.random(count)
+    x, y = rng.random(count) * W, y0 + (y1 - y0) * u
+    houses, avenue, lamps, park = neighbourhood(*on_plain(x, y))
+    density = (.12 + houses + 1.6 * avenue + lamps) * park
+    density *= .45 + .55 * np.exp(-((x - 2300) / 1700)**2)
+    for i in np.flatnonzero(rng.random(count) < density):
         c = [np.array([1, .70, .34]), np.array([1, .82, .56]), np.array([1, .56, .26]), np.array([.80, .88, 1])][rng.choice(4, p=[.5, .28, .16, .06])]
-        s = lo+(hi-lo)*u; a_ = gain*(.25+.75*rng.random()**2)
-        splat(x, y, s, c, a_)
-        if rng.random() < .07: splat(x, y, s*6, c, a_*.16)
-lights(1752, 1960, 7200, .9, 1.9, .95)
+        s = lo+(hi-lo)*u[i]; a_ = gain*(.25+.75*rng.random()**2)
+        splat(x[i], y[i], s, c, a_)
+        if rng.random() < .07: splat(x[i], y[i], s*6, c, a_*.16)
+lights(1752, 1960, 11500, .9, 1.9, .95)
 
 # --- the Acropolis, drawn 2x then set in
 AX, AY = 3290, 1640      # middle of the plateau
@@ -189,22 +199,13 @@ acro = np.asarray(layer(rock), np.float32).copy()
 warm = np.clip((acro[..., 0]-60)/120, 0, 1)[..., None]     # only what the floodlights reach
 acro[..., :3] *= 1-warm*(1-np.array([.76, .73, .74], np.float32))
 over(Image.fromarray(acro.astype(np.uint8)), AX-650, AY-278)
-lights(1935, 2060, 1500, 1.4, 2.4, .8)
+lights(1935, 2060, 2400, 1.4, 2.4, .8)
 
 # --- the near hill: cypresses, an olive or two, and a chapel with somebody in it
 near = ridge(1985, 80, .47, 14, lambda x: -120*np.exp(-((x-560)/620)**2) + 35*np.exp(-((x-2100)/500)**2) - 95*np.exp(-((x-3500)/700)**2))
-land(near, '11132c', '090b1b', 160)
-sil = Image.new('RGBA', (W*2, H), (0, 0, 0, 0))
+land(near, P.HILLS[2], 160)
 fg = Image.new('RGBA', (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(fg)
-D = (13, 15, 34, 255); rt = np.random.default_rng(77)
-def cypress(x, h_, lean=0):
-    b_ = near[int(x)]+14; w_ = h_*.115; j_ = 0
-    for i in range(int(h_)):
-        u = i/h_; j_ = .7*j_+.9*rt.normal(); ww = max(.6, w_*u**.72*(1-.5*max(0, (u-.70)/.30)**2)*1.18+j_*min(1, u*4))
-        cx = x+lean*(1-u); y = b_-h_+i
-        dr.line([(cx-ww, y), (cx+ww, y)], fill=D)
-        dr.line([(cx+ww-2.2, y), (cx+ww, y)], fill=(58, 66, 112, 255))   # the moon's side
-for x, h_ in ((150, 250), (222, 330), (300, 235), (905, 300), (975, 220), (1300, 190), (1352, 250), (1960, 170), (2016, 215), (2610, 190), (3700, 260), (3772, 200)): cypress(x, h_)
+cypresses(dr, near)
 gx0 = 590; gb = int(near[gx0:gx0+190].max())+8
 dr.rectangle([gx0, gb-104, gx0+190, gb+20], fill=(30, 34, 68, 255))
 dr.rectangle([gx0+130, gb-104, gx0+190, gb+20], fill=(62, 70, 118, 255))
@@ -221,8 +222,7 @@ for q_ in range(-60, 251):
     e_ = gb+6-int(9*np.sin(np.pi*(q_+60)/310)); y0_ = max(e_, int(near[gx0+q_])+1)
     for i in range(60): fg.putpixel((gx0+q_, y0_+i), (16, 18, 42, int(255*(1-i/60))))
 over(fg.filter(ImageFilter.GaussianBlur(.6)), 0, 0)
-# a lamp, not a floodlight: it is for finding, not for noticing
-splat(gx0+42, gb-50, 20, np.array([1, .62, .25]), .07); splat(gx0+95, gb-22, 34, np.array([1, .58, .22]), .08)
+lamplight(img, gx0, gb)
 
 # --- finish: a vignette, and noise so that the gradients do not band
 img *= (1-.20*(((xx-W/2)/(W/2))**2*.5+((yy-H/2)/(H/2))**2*.5))[..., None]

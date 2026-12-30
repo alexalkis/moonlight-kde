@@ -105,6 +105,11 @@ def konsole():
     write('konsole/Moonlight.colorscheme', '\n'.join(out))
 
 
+# Changes to shared brushwork invalidate both the still picture and the live layers.
+landscape_sources = [os.path.join(ROOT, f) for f in
+                     ('palette.py', 'wallpaper/city.py', 'wallpaper/landscape.py', 'mockup/moon-map.jpg')]
+
+
 def wallpaper():
     base = 'wallpapers/MoonlightAthens'
     write(f'{base}/metadata.json', json.dumps({'KPlugin': {
@@ -114,7 +119,7 @@ def wallpaper():
     # Painted, not committed: it is 8 MB and comes out the same every time.
     png = os.path.join(ROOT, 'mockup', 'wallpaper.png')
     script = os.path.join(ROOT, 'mockup', 'wallpaper.py')
-    if not os.path.exists(png) or os.path.getmtime(png) < os.path.getmtime(script):
+    if not os.path.exists(png) or os.path.getmtime(png) < max(map(os.path.getmtime, [script, *landscape_sources])):
         subprocess.run([sys.executable, script], check=True)
     shutil.copy(png, os.path.join(images, '3840x2160.png'))
 
@@ -153,7 +158,7 @@ def live_wallpaper():
     # Painted, not committed, like the picture above.
     images, painter = os.path.join(ROOT, 'build', 'wallpaper', 'images'), os.path.join(source, 'paint.py')
     made = os.path.join(images, 'puff.png')          # the last one it writes
-    if not os.path.exists(made) or os.path.getmtime(made) < max(os.path.getmtime(f) for f in (painter, os.path.join(source, 'city.py'), os.path.join(ROOT, 'palette.py'), os.path.join(ROOT, 'mockup', 'moon-map.jpg'))):
+    if not os.path.exists(made) or os.path.getmtime(made) < max(map(os.path.getmtime, [painter, *landscape_sources])):
         subprocess.run([sys.executable, painter, images], check=True)
     out = os.path.join(OUT, base, 'contents', 'images')
     shutil.copytree(images, out)
