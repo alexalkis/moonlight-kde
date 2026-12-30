@@ -143,6 +143,11 @@ System Settings puts them, and the kinds the mock-up does not have are plain str
 window the corner of the screen presses the last button. The border size setting is ignored: there is
 always just the edge.
 
+The highlight falls away the same distance down the right edge as along the top. On an inactive
+window it fades to a fifth of its strength, and the title bar and toolbar cool together. The
+shadow has a narrow contact layer (four pixels of blur, two left and three down) and a softer
+layer that reaches well beyond it (36 pixels of blur, 18 left and 32 down).
+
 It was tested in a KWin without a screen. At 1.75x: minimise, maximise, close, the screen corner, a
 double click on the title, and that hovering leaves no trace. At 1x and 1.75x: that the paper is not
 scaled. The strokes for shade, help, all desktops, the application menu and hiding from screen
@@ -226,7 +231,18 @@ measured.
 
 Not tried: dragging a window by its toolbar, X11, two screens of different scale, a window in the middle of moving between them,
 dock widgets being dragged, toolbars at the side, LibreOffice, a screen reader, and a day's work in it.
-Nothing is animated when the pointer comes and goes.
+
+**Light and motion.** Pressing a button lights the opposite lip of the rim. A focused field
+reflects a little amber just inside its outline. At normal speed, button hover takes 100 ms,
+press and release 50 ms, a tick or radio dot 120 ms, and the lamp travelling under the tabs
+160 ms. Window activation takes 180 ms. The close lamp warms up under the pointer in 140 ms,
+even on an inactive window. A change of direction starts where the last frame left off.
+The application style and the decoration both read Plasma's `KDE/AnimationDurationFactor`
+from `kdeglobals` when a transition starts. Zero makes changes immediate.
+
+With `-DGALLERY=ON`, run `build/style/motion` from the project root to check the lighting,
+shadow falloff, transitions, reversals and disabled animations off-screen. It uses its own
+temporary settings.
 
 It is not installed by `build.py`, for the same reason as the window frames; `install.sh` does it.
 
@@ -557,6 +573,9 @@ style/                the application style, in C++; needs libkf6style-dev, libk
   quickpaper.cpp      paper for QML windows, a plugin of its own; needs qt6-declarative-dev
   grounds.py          what text ends up on, for build.py to check
   test/gallery.cpp    every control in every state, and how long a frame takes (-DGALLERY=ON)
+  test/motion.cpp     lighting and motion checks (-DGALLERY=ON)
+shared/light.h        colour mixing for the decoration and application style
+shared/transition.h   reversible transitions at Plasma's animation speed
 shared/shadow.h       the shadow of windows and menus
 wallpaper/            the live wallpaper
   package/            what Plasma loads: main.qml (when to draw), Sky.qml (the picture),

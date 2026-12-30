@@ -16,13 +16,6 @@ QColor over(QRgb colour, qreal alpha)
     return c;
 }
 
-QColor mix(const QColor &a, const QColor &b, qreal t)
-{
-    return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t,
-                            a.greenF() + (b.greenF() - a.greenF()) * t,
-                            a.blueF() + (b.blueF() - a.blueF()) * t);
-}
-
 template<size_t N>
 static QGradientStops stops(const Palette::Stop (&from)[N])
 {

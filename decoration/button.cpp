@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Alex Argiropoulos
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "button.h"
+#include "decoration.h"
+#include "../shared/light.h"
 #include "palette.h"
 
 #include <KDecoration3/DecoratedWindow>
@@ -29,9 +31,18 @@ Button::Button(DecorationButtonType type, KDecoration3::Decoration *decoration, 
     // The whole bar, not the button alone. KWin keeps what to repaint in whole logical pixels,
     // and at 1.75 a patch that does not start at 0 is drawn a fraction of a pixel off.
     const auto repaint = [decoration] { decoration->update(decoration->titleBar()); };
-    connect(window, &Window::activeChanged, this, repaint);
-    connect(this, &DecorationButton::hoveredChanged, this, repaint);
-    connect(this, &DecorationButton::pressedChanged, this, repaint);
+    m_hover.to(isHovered(), 0);
+    m_press.to(isPressed(), 0);
+    connect(&m_hover, &Transition::valueChanged, this, repaint);
+    connect(&m_press, &Transition::valueChanged, this, repaint);
+    connect(this, &DecorationButton::hoveredChanged, this, [this, repaint](bool hovered) {
+        m_hover.to(hovered, this->type() == DecorationButtonType::Close ? 140 : 100);
+        repaint();
+    });
+    connect(this, &DecorationButton::pressedChanged, this, [this, repaint](bool pressed) {
+        m_press.to(pressed, 50);
+        repaint();
+    });
     connect(this, &DecorationButton::checkedChanged, this, repaint);
     if (type == DecorationButtonType::Menu) {
         connect(window, &Window::iconChanged, this, repaint);
@@ -43,7 +54,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintArea)
     if (!isVisible() || !geometry().intersects(repaintArea)) {
         return;
     }
-    const bool active = decoration()->window()->isActive();
+    const qreal activity = static_cast<Decoration *>(decoration())->activity();
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
@@ -55,41 +66,39 @@ void Button::paint(QPainter *painter, const QRectF &repaintArea)
     if (type() == DecorationButtonType::Menu) {
         decoration()->window()->icon().paint(painter, QRect(-8, -8, 16, 16));
     } else if (type() == DecorationButtonType::Close) {
-        paintLamp(painter, active);
+        paintLamp(painter, activity);
     } else if (type() != DecorationButtonType::Spacer) {
-        if (isHovered() || isPressed()) {
+        if (m_hover.value() || m_press.value()) {
             painter->setPen(Qt::NoPen);
-            painter->setBrush(withAlpha(Palette::MOON, isPressed() ? .28 : .15));
+            painter->setBrush(withAlpha(Palette::MOON, .15 * m_hover.value() * (1 - m_press.value()) + .28 * m_press.value()));
             painter->drawEllipse(QPointF(), Disc / 2, Disc / 2);
         }
         const bool on = isChecked() && type() != DecorationButtonType::Maximize;
-        paintGlyph(painter, on ? Palette::LAMP : isHovered() ? Palette::INK : active ? Palette::PHASE : Palette::PHASE_DIM);
+        const QColor phase = mix(QColor(Palette::PHASE_DIM), QColor(Palette::PHASE), activity);
+        paintGlyph(painter, on ? QColor(Palette::LAMP) : mix(phase, QColor(Palette::INK), m_hover.value()));
     }
     painter->restore();
 }
 
-void Button::paintLamp(QPainter *painter, bool active) const
+void Button::paintLamp(QPainter *painter, qreal activity) const
 {
     // In a window that is not active the lamp is out, until you reach for it.
-    const bool lit = active || isHovered();
+    const qreal hover = m_hover.value();
+    const qreal lit = activity + (1 - activity) * hover;
     painter->setPen(Qt::NoPen);
     if (lit) {
         const qreal reach = 18;
         QRadialGradient glow(QPointF(), reach);
-        const qreal most = isHovered() ? .55 : .4;
+        const qreal most = .4 * lit + .15 * hover;
         for (const auto [at, share] : {std::pair(.3, 1.), {.47, .62}, {.65, .26}, {.82, .07}, {1., 0.}}) {
             glow.setColorAt(at, withAlpha(Palette::GLOW, most * share));
         }
         painter->setBrush(glow);
         painter->drawEllipse(QPointF(), reach, reach);
     }
-    QColor lamp(lit ? Palette::LAMP : Palette::LAMP_OUT);
-    if (isPressed()) {
-        lamp = lamp.darker(118);
-    } else if (isHovered()) {
-        lamp = lamp.lighter(108);
-    }
-    painter->setBrush(lamp);
+    const QColor lamp = mix(QColor(Palette::LAMP_OUT), QColor(Palette::LAMP), lit);
+    const QColor warm = mix(lamp, QColor(Palette::LIT), .55 * hover);
+    painter->setBrush(mix(warm, lamp.darker(118), m_press.value()));
     painter->drawEllipse(QPointF(), 7.4, 7.4);
 
     painter->setPen(QPen(QColor(Palette::WICK), 1.6, Qt::SolidLine, Qt::RoundCap));

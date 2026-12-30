@@ -193,7 +193,7 @@ def surface(tile, edge, leans, shade=None):
     return s
 
 
-FAR = ((-3, 5, 6, .42), (-18, 32, 36, .58))     # the same as a window's
+FAR = ((-2, 3, 4, .52), (-18, 32, 36, .48))     # the same as a window's
 NEAR = ((-3, 5, 6, .5),)                         # small things; a wide one has a seam in it
 
 

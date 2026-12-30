@@ -3,6 +3,7 @@
 #include "decoration.h"
 #include "button.h"
 #include "../shared/shadow.h"
+#include "../shared/light.h"
 #include "palette.h"
 
 #include <KDecoration3/DecoratedWindow>
@@ -73,6 +74,7 @@ bool Decoration::init()
     using Settings = KDecoration3::DecorationSettings;
     using Group = KDecoration3::DecorationButtonGroup;
 
+    m_activity.to(window()->isActive(), 0);
     const auto make = [](DecorationButtonType type, KDecoration3::Decoration *decoration, QObject *parent) {
         auto *button = new Button(type, decoration, parent);
         button->setGeometry(QRectF(0, 0, Button::Width, static_cast<Decoration *>(decoration)->titleHeight()));
@@ -89,7 +91,11 @@ bool Decoration::init()
     connect(w, &Window::adjacentScreenEdgesChanged, this, relayout);
     connect(w, &Window::shadedChanged, this, relayout);
     connect(w, &Window::nextScaleChanged, this, relayout);
-    connect(w, &Window::activeChanged, this, repaint);
+    connect(&m_activity, &Transition::valueChanged, this, repaint);
+    connect(w, &Window::activeChanged, this, [this](bool active) {
+        m_activity.to(active, 180);
+        update();
+    });
     connect(w, &Window::captionChanged, this, repaint);
     connect(settings().get(), &Settings::reconfigured, this, relayout);
     connect(settings().get(), &Settings::fontChanged, this, relayout);
@@ -190,14 +196,10 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintArea)
     const QRectF bar(0, 0, frame.width(), borderTop());
     const QPainterPath shape = rounded(bar, borderRadius().topLeft(), borderRadius().topRight(), 0, 0);
     painter->setRenderHint(QPainter::Antialiasing);
-    if (window()->isActive()) {
-        QLinearGradient moonlit(bar.topLeft(), bar.bottomLeft());
-        moonlit.setColorAt(0, QColor(Palette::RAISED));
-        moonlit.setColorAt(1, QColor(Palette::RAISED2));
-        painter->fillPath(shape, moonlit);
-    } else {
-        painter->fillPath(shape, QColor(Palette::DUSK));
-    }
+    QLinearGradient moonlit(bar.topLeft(), bar.bottomLeft());
+    moonlit.setColorAt(0, mix(QColor(Palette::DUSK), QColor(Palette::RAISED), activity()));
+    moonlit.setColorAt(1, mix(QColor(Palette::INACTIVE), QColor(Palette::RAISED2), activity()));
+    painter->fillPath(shape, moonlit);
 
     // One pixel of paper to one of the screen, whatever the scale, or it blurs.
     static const QImage paper(QStringLiteral(":/moonlight/paper.png"));
@@ -227,13 +229,11 @@ void Decoration::paintEdge(QPainter *painter, const QRectF &frame) const
     const QPainterPath inner = rounded(frame.adjusted(borderLeft(), top ? line : 0, -borderRight(), -borderBottom()),
                                        less(r.topLeft()), less(r.topRight()), less(r.bottomRight()), less(r.bottomLeft()));
 
-    // From the upper right to the lower left, as a CSS gradient of 222 degrees.
-    const qreal angle = 222 * M_PI / 180;
-    const QPointF away(std::sin(angle), -std::cos(angle));
-    const qreal half = (std::abs(frame.width() * away.x()) + std::abs(frame.height() * away.y())) / 2;
-    QLinearGradient moon(frame.center() - away * half, frame.center() + away * half);
-    for (const auto &stop : Palette::EDGE) {
-        moon.setColorAt(stop.at, QColor(stop.colour));
+    // A round falloff keeps the reach along the two edges equal on a wide window.
+    QRadialGradient moon(frame.topRight(), std::clamp(frame.width() * .52, 140., 520.));
+    for (const auto &stop : Palette::FRAME_EDGE) {
+        const QColor lit(stop.colour);
+        moon.setColorAt(stop.at, mix(QColor(Palette::BUTTON), lit, .20 + .80 * activity()));
     }
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
@@ -256,7 +256,7 @@ void Decoration::paintTitle(QPainter *painter) const
         font.setWeight(QFont::DemiBold);
     }
     painter->setFont(font);
-    painter->setPen(QColor(active ? Palette::INK : Palette::INK_DIM));
+    painter->setPen(mix(QColor(Palette::INK_DIM), QColor(Palette::INK), activity()));
     const QString text = QFontMetricsF(font).elidedText(window()->caption(), Qt::ElideRight, room.width());
     painter->drawText(room, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, text);
 }

@@ -27,6 +27,8 @@ BAD     = '#ff857c'
 SEA     = '#7fcfd6'
 
 # Window frames
+INACTIVE = '#181e3b'  # the cooler foot of an inactive title bar and its toolbar
+FRAME_EDGE = ((0, '#dce4ff'), (.08, MOON), (.34, '#6876ad'), (1, LINE))
 RAISED2 = '#1f2445'  # a title bar shades from RAISED at the top to this
 EDGE    = ((0, MOON), (.16, '#5b679f'), (.48, LINE), (1, '#262b4d'))  # from the upper right
 PHASE   = '#c9d3fb'  # the moons that minimise and maximise

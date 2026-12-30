@@ -5,6 +5,8 @@
 #include "look.h"
 
 #include <QBasicTimer>
+#include <QHash>
+#include <memory>
 #include <QPointer>
 #include <kstyle.h>
 
@@ -46,17 +48,23 @@ protected:
     void timerEvent(QTimerEvent *event) override;
 
 private:
+    struct Motion;
+    struct ButtonLight { qreal hover, press; };
+    Motion &motion(const QWidget *widget) const;
+    ButtonLight buttonLight(const QStyleOption *option, const QWidget *widget) const;
+    mutable QHash<const QWidget *, std::shared_ptr<Motion>> m_motion;
+
     bool drawWindow(QPainter *painter, const QWidget *widget) const;
     void drawPopup(QPainter *painter, const QRectF &rect, const QPalette &palette, bool tip) const;
     void drawFrame(const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     void drawField(const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     void drawButton(const QStyleOptionButton *option, QPainter *painter, const QWidget *widget) const;
     void drawButtonLabel(const QStyleOptionButton *option, QPainter *painter, const QWidget *widget) const;
-    void drawToolPanel(const QStyleOption *option, QPainter *painter) const;
-    void drawMark(const QStyleOption *option, QPainter *painter, bool round) const;
+    void drawToolPanel(const QStyleOption *option, QPainter *painter, const QWidget *widget = nullptr) const;
+    void drawMark(const QStyleOption *option, QPainter *painter, bool round, const QWidget *widget = nullptr) const;
     void drawItem(const QStyleOptionViewItem *option, QPainter *painter, const QWidget *widget) const;
     void drawMenuRow(const QStyleOptionMenuItem *option, QPainter *painter, const QWidget *widget) const;
-    void drawTab(const QStyleOption *option, QPainter *painter) const;
+    void drawTab(const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     void drawProgress(const QStyleOption *option, QPainter *painter, bool capacity) const;
     void drawCombo(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
     void drawSpin(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;

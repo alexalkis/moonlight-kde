@@ -4,6 +4,7 @@
 // The colours and the few shapes everything else is drawn with.
 
 #include "palette.h"
+#include "../shared/light.h"
 
 #include <QGradient>
 #include <QPainterPath>
@@ -16,7 +17,6 @@ namespace Moonlight
 {
 
 QColor over(QRgb colour, qreal alpha);
-QColor mix(const QColor &a, const QColor &b, qreal t);
 
 /** Moonlight's own colours where the palette is Moonlight's. An application can have another
  *  palette, or a preview of one: there everything is made from that palette, and has no paper. */

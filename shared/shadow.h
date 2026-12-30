@@ -24,7 +24,7 @@ struct Kind {
     std::vector<Part> parts;
     QMargins padding; ///< how far it reaches: three sigma, give or take the offset
 };
-inline const Kind Far{{{{-3, 5}, 6, .42}, {{-18, 32}, 36, .58}}, {108, 60, 72, 122}};
+inline const Kind Far{{{{-2, 3}, 4, .52}, {{-18, 32}, 36, .48}}, {108, 60, 72, 122}};
 inline const Kind Near{{{{-3, 5}, 6, .5}}, {21, 13, 15, 23}}; // under small things
 
 inline std::vector<float> blurred(const Part &part, QSize size, const QRectF &box, qreal radius)

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include "../shared/transition.h"
 #include <KDecoration3/DecorationButton>
 
 namespace Moonlight
@@ -25,9 +26,10 @@ public:
     void paint(QPainter *painter, const QRectF &repaintArea) override;
 
 private:
-    void paintLamp(QPainter *painter, bool active) const;
+    void paintLamp(QPainter *painter, qreal activity) const;
     void paintGlyph(QPainter *painter, const QColor &colour) const;
 
+    Transition m_hover, m_press;
     QMarginsF m_margins;
 };
 

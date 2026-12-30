@@ -294,6 +294,7 @@ void Style::polish(QWidget *w)
 
 void Style::unpolish(QWidget *w)
 {
+    m_motion.remove(w);
     w->removeEventFilter(this);
     if (qobject_cast<QDockWidget *>(w) && w->property("_moonlightPlacesInset").toBool()) {
         if (w->contentsMargins() == QMargins(SidebarInset, 0, SidebarInset, 0)) {
@@ -340,6 +341,9 @@ bool Style::eventFilter(QObject *object, QEvent *event)
     auto *w = static_cast<QWidget *>(object);
 
     switch (type) {
+    case QEvent::Hide:
+        m_motion.remove(w); // changes made while hidden start in their final state
+        break;
     case QEvent::Show:
         if (auto *area = qobject_cast<QAbstractScrollArea *>(w)) {
             letPaperThrough(area); // its contents may have come after it was polished

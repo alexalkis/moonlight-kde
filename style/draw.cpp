@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Alex Argiropoulos
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "style.h"
+#include "../shared/transition.h"
 
 #include <QAbstractButton>
 #include <QTreeView>
@@ -76,6 +77,45 @@ static int footOfBars(const QMainWindow *w)
     return foot;
 }
 
+// A delegate can paint hundreds of items through one widget. Only real controls
+// get transitions, and only after their first paint. Qt stops ticking at rest.
+struct Style::Motion {
+    Transition primary, press, check; // primary is hover, the tab position or window activity
+    int tab = -1;
+};
+
+Style::Motion &Style::motion(const QWidget *w) const
+{
+    auto &entry = m_motion[w];
+    if (!entry) {
+        entry = std::make_shared<Motion>();
+        // Using a member as context disconnects this on unpolish as well.
+        connect(w, &QObject::destroyed, &entry->primary, [this, w] { m_motion.remove(w); });
+        for (auto *step : {&entry->primary, &entry->press, &entry->check}) {
+            connect(step, &Transition::valueChanged, w, [widget = const_cast<QWidget *>(w)] {
+                // Activity only changes the bars. Leave the document alone.
+                if (auto *main = qobject_cast<QMainWindow *>(widget)) {
+                    main->update(0, 0, main->width(), footOfBars(main));
+                } else {
+                    widget->update();
+                }
+            });
+        }
+    }
+    return *entry;
+}
+
+Style::ButtonLight Style::buttonLight(const QStyleOption *o, const QWidget *w) const
+{
+    const bool hover = under(o), pressed = usable(o) && o->state & State_Sunken;
+    if (!w || (!qobject_cast<const QAbstractButton *>(w) && !qobject_cast<const QComboBox *>(w))) {
+        return {qreal(hover), qreal(pressed)};
+    }
+    Motion &m = motion(w);
+    const bool animate = usable(o) && w->isVisible();
+    return {m.primary.to(hover, animate ? 100 : 0), m.press.to(pressed, animate ? 50 : 0)};
+}
+
 /** Paper, on a window or on a part of it that has to be opaque. */
 bool Style::drawWindow(QPainter *p, const QWidget *w) const
 {
@@ -94,8 +134,9 @@ bool Style::drawWindow(QPainter *p, const QWidget *w) const
         const int foot = main ? footOfBars(main) : 0;
         if (foot > 0) {
             // The toolbar goes on from the foot of the title bar.
-            if (look.native && w->isActiveWindow()) {
-                p->fillRect(QRect(0, 0, w->width(), foot), QColor(Palette::RAISED2));
+            if (look.native) {
+                const qreal active = motion(w).primary.to(w->isActiveWindow(), 180);
+                p->fillRect(QRect(0, 0, w->width(), foot), mix(QColor(Palette::INACTIVE), QColor(Palette::RAISED2), active));
             }
         } else if (!w->isFullScreen()) {
             layPaper(p, path(w->rect()), sheet);
@@ -176,35 +217,55 @@ void Style::drawField(const QStyleOption *o, QPainter *p, const QWidget *w) cons
         sunk.setColorAt(1, over(Palette::SHADE, 0));
         box(p, r, ButtonRadius, sunk, Qt::NoBrush);
     }
+    if (focus && look.native) {
+        const qreal line = hairline(p);
+        const auto reflection = across(r, 42, {{0, alpha(look.lamp, .32)}, {.65, alpha(look.lamp, .04)}, {1, alpha(look.lamp, 0)}});
+        box(p, r.adjusted(line, line, -line, -line), ButtonRadius - line, Qt::NoBrush, reflection);
+    }
     box(p, r, ButtonRadius, Qt::NoBrush, !on ? look.seam : focus ? look.lamp : o->state & State_MouseOver ? look.edge : look.line);
 }
 
 // ---- What you press -----------------------------------------------------------------
 
-void Style::drawButton(const QStyleOptionButton *o, QPainter *p, const QWidget *) const
+// A raised rim catches the light at the top right. A depression catches it
+// on the opposite lip. Cross-fade those two edges without rotating the light.
+static QLinearGradient rim(const QRectF &r, QGradientStops stops, qreal press)
+{
+    if (press > 0) {
+        const auto raised = stops;
+        for (int i = 0; i < stops.size(); ++i) {
+            stops[i].second = mix(raised[i].second, raised[stops.size() - 1 - i].second, press);
+        }
+    }
+    return across(r, 200, stops);
+}
+
+void Style::drawButton(const QStyleOptionButton *o, QPainter *p, const QWidget *w) const
 {
     const Look look(o->palette);
-    const bool on = usable(o), down = on && o->state & State_Sunken, hover = under(o) && !down;
-    const bool checked = o->state & State_On;
+    const bool on = usable(o), checked = o->state & State_On;
     const bool lamp = on && o->features & QStyleOptionButton::DefaultButton;
+    const auto [hover, press] = buttonLight(o, w);
     const QRectF r = snapped(p, o->rect);
 
     if (o->features & QStyleOptionButton::Flat) {
-        if (down || hover || checked) {
-            box(p, r, ButtonRadius, alpha(look.held, down || checked ? .28 : .16), Qt::NoBrush);
+        if (press || hover || checked) {
+            const qreal tint = checked ? .28 : .16 * hover * (1 - press) + .28 * press;
+            const auto edge = across(r, 20, {{0, alpha(look.edge, press)}, {1, alpha(look.well, press)}});
+            box(p, r, ButtonRadius, alpha(look.held, tint), press ? QBrush(edge) : Qt::NoBrush);
         }
     } else if (!on) {
         box(p, r, ButtonRadius, checked ? alpha(look.checked, .5) : alpha(look.window, .6), look.seam);
     } else if (lamp) {
-        const QColor tone = down ? QColor(Qt::black) : QColor(Qt::white);
-        const qreal t = down ? .12 : hover ? .14 : 0;
-        box(p, r, ButtonRadius, down ? QBrush(mix(look.lamp2, tone, t)) : QBrush(Moonlight::down(r, mix(look.lamp1, tone, t), mix(look.lamp2, tone, t))),
-            across(r, 200, look.lampEdge));
-    } else if (down || checked) {
-        box(p, r, ButtonRadius, down ? mix(look.face2, look.well, .45) : hover ? mix(look.checked, look.ink, .07) : look.checked, look.edge);
+        const QColor low = mix(look.lamp2, Qt::black, .12);
+        const auto face = [&](const QColor &c) { return mix(mix(c, Qt::white, .14 * hover), low, press); };
+        box(p, r, ButtonRadius, down(r, face(look.lamp1), face(look.lamp2)), rim(r, look.lampEdge, press));
     } else {
-        const qreal t = hover ? .09 : 0;
-        box(p, r, ButtonRadius, Moonlight::down(r, mix(look.face1, look.held, t * 2), mix(look.face2, look.held, t * 2)), across(r, 200, look.buttonEdge));
+        const QColor low = mix(look.face2, look.well, .45);
+        const auto face = [&](const QColor &c) {
+            return mix(checked ? mix(look.checked, look.ink, .07 * hover) : mix(c, look.held, .18 * hover), low, press);
+        };
+        box(p, r, ButtonRadius, down(r, face(look.face1), face(look.face2)), rim(r, look.buttonEdge, press));
     }
     if (keyed(o)) {
         lamp ? box(p, r.adjusted(3, 3, -3, -3), ButtonRadius - 3, Qt::NoBrush, alpha(look.onLamp, .8))
@@ -249,15 +310,18 @@ void Style::drawButtonLabel(const QStyleOptionButton *o, QPainter *p, const QWid
     p->restore();
 }
 
-void Style::drawToolPanel(const QStyleOption *o, QPainter *p) const
+void Style::drawToolPanel(const QStyleOption *o, QPainter *p, const QWidget *w) const
 {
     const Look look(o->palette);
-    const bool down = usable(o) && o->state & State_Sunken, checked = o->state & State_On, hover = under(o);
+    const auto [hover, press] = buttonLight(o, w);
     const QRectF r = snapped(p, o->rect);
-    if (checked) {
-        box(p, r, ButtonRadius, usable(o) ? (hover ? mix(look.checked, look.ink, .08) : look.checked) : alpha(look.checked, .5), Qt::NoBrush);
-    } else if (down || hover) {
-        box(p, r, ButtonRadius, alpha(look.held, down ? .30 : .18), Qt::NoBrush);
+    if (o->state & State_On) {
+        box(p, r, ButtonRadius, usable(o) ? mix(look.checked, look.ink, .08 * hover) : alpha(look.checked, .5), Qt::NoBrush);
+    } else if (press || hover) {
+        box(p, r, ButtonRadius, alpha(look.held, .18 * hover * (1 - press) + .30 * press), Qt::NoBrush);
+    }
+    if (press) {
+        box(p, r, ButtonRadius, Qt::NoBrush, across(r, 20, {{0, alpha(look.edge, press)}, {1, alpha(look.well, press)}}));
     }
     if (keyed(o)) {
         box(p, r, ButtonRadius, Qt::NoBrush, look.lamp);
@@ -265,7 +329,7 @@ void Style::drawToolPanel(const QStyleOption *o, QPainter *p) const
 }
 
 /** A box to tick, or a round one. */
-void Style::drawMark(const QStyleOption *o, QPainter *p, bool round) const
+void Style::drawMark(const QStyleOption *o, QPainter *p, bool round, const QWidget *w) const
 {
     const Look look(o->palette);
     const bool on = usable(o), ticked = o->state & State_On, half = o->state & State_NoChange;
@@ -273,20 +337,26 @@ void Style::drawMark(const QStyleOption *o, QPainter *p, bool round) const
     const QRectF r = snapped(p, QRectF(o->rect.x() + (o->rect.width() - side) / 2, o->rect.y() + (o->rect.height() - side) / 2, side, side));
     const qreal radius = round ? side / 2 : 4;
     const bool lit = (ticked || half) && on;
-    const qreal t = on && o->state & State_Sunken ? .15 : 0;
-    if (lit) {
-        const QColor tone = under(o) && !t ? QColor(Qt::white) : QColor(Qt::black);
-        const qreal k = t ? t : under(o) ? .16 : 0;
-        box(p, r, radius, Moonlight::down(r, mix(look.lamp1, tone, k), mix(look.lamp2, tone, k)), across(r, 200, look.lampEdge));
-    } else {
-        box(p, r, radius, on ? (t ? look.checked : look.well) : alpha(look.well, .35), !on ? look.seam : under(o) ? look.thumbLit : look.edge);
+    const auto [hover, press] = buttonLight(o, w);
+    const bool control = qobject_cast<const QAbstractButton *>(w);
+    const qreal amount = control ? motion(w).check.to(ticked || half, on && w->isVisible() ? 120 : 0) : qreal(ticked || half);
+    if (amount < 1 || !on) {
+        box(p, r, radius, on ? mix(look.well, look.checked, press) : alpha(look.well, .35),
+            on ? mix(look.edge, look.thumbLit, hover) : look.seam);
     }
-    if (ticked || half) {
+    if (amount && on) {
+        const auto face = [&](const QColor &c) { return mix(mix(c, Qt::white, .16 * hover), mix(c, Qt::black, .15), press); };
+        p->save();
+        p->setOpacity(p->opacity() * amount);
+        box(p, r, radius, down(r, face(look.lamp1), face(look.lamp2)), rim(r, look.lampEdge, press));
+        p->restore();
+    }
+    if (amount) {
         const QColor ink = on ? look.onLamp : look.off;
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
         p->translate(r.center());
-        p->scale(side / 18, side / 18);
+        p->scale(amount * side / 18, amount * side / 18);
         if (round) {
             p->setPen(Qt::NoPen);
             p->setBrush(ink);
@@ -453,7 +523,7 @@ void Style::drawMenuRow(const QStyleOptionMenuItem *m, QPainter *p, const QWidge
 }
 
 /** As on the panel: what is in front is held a little nearer to the light, over its lamp. */
-void Style::drawTab(const QStyleOption *option, QPainter *p) const
+void Style::drawTab(const QStyleOption *option, QPainter *p, const QWidget *w) const
 {
     const auto *t = qstyleoption_cast<const QStyleOptionTab *>(option);
     if (!t) {
@@ -474,6 +544,17 @@ void Style::drawTab(const QStyleOption *option, QPainter *p) const
         case QTabBar::RoundedWest: case QTabBar::TriangularWest: bar = {r.right() - 1.5 - thick, c.y() - half, thick, 2 * half}; break;
         case QTabBar::RoundedEast: case QTabBar::TriangularEast: bar = {r.left() + 1.5, c.y() - half, thick, 2 * half}; break;
         default: bar = {c.x() - half, r.bottom() - 1.5 - thick, 2 * half, thick}; break;
+        }
+        if (const auto *tabs = qobject_cast<const QTabBar *>(w)) {
+            Motion &m = motion(w);
+            const bool vertical = bar.height() > bar.width();
+            const qreal target = vertical ? bar.center().y() : bar.center().x();
+            // A resize or a scroll moves the whole tab, with its lamp.
+            const bool changed = m.tab != tabs->currentIndex();
+            m.tab = tabs->currentIndex();
+            const bool layoutMoved = !changed && m.primary.target() != target;
+            const qreal at = m.primary.to(target, layoutMoved ? 0 : 160);
+            bar.translate(vertical ? 0 : at - target, vertical ? at - target : 0);
         }
         lampBar(p, bar, look);
     }
@@ -684,7 +765,7 @@ void Style::drawToolButton(const QStyleOptionComplex *option, QPainter *p, const
     all.state.setFlag(State_Sunken, pressed);
     // The close button and the like are given a frame by whoever wants one.
     if (b->state & State_AutoRaise || w == nullptr || w->inherits("QDockWidgetTitleButton")) {
-        drawToolPanel(&all, p);
+        drawToolPanel(&all, p, w);
     } else {
         QStyleOptionButton button;
         button.QStyleOption::operator=(all);
@@ -826,13 +907,14 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *o, QPain
     case PE_PanelButtonBevel:
     case PE_PanelButtonTool:
     case PE_IndicatorButtonDropDown:
-        return drawToolPanel(o, p);
+        return drawToolPanel(o, p, w);
     case PE_IndicatorCheckBox:
+        return drawMark(o, p, false, w);
     case PE_IndicatorItemViewItemCheck:
     case PE_IndicatorMenuCheckMark:
         return drawMark(o, p, false);
     case PE_IndicatorRadioButton:
-        return drawMark(o, p, true);
+        return drawMark(o, p, true, w);
     case PE_PanelItemViewItem:
         if (const auto *v = qstyleoption_cast<const QStyleOptionViewItem *>(o)) {
             return drawItem(v, p, w);
@@ -1004,7 +1086,7 @@ void Style::drawControl(ControlElement element, const QStyleOption *o, QPainter 
         }
         break;
     case CE_TabBarTabShape:
-        return drawTab(o, p);
+        return drawTab(o, p, w);
     case CE_TabBarTabLabel:
         if (const auto *t = qstyleoption_cast<const QStyleOptionTab *>(o)) {
             QStyleOptionTab tab(*t);
