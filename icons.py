@@ -130,6 +130,76 @@ def sheet(colour, mark, size):
 </g>''', inset=0 if size == 22 else 2)
 
 
+def tray():
+    """One pen for the tray. Let KDE recolour the lines on other backgrounds."""
+    icons = {}
+
+    def add(names, drawing, role='Text', colour=p.INK):
+        icons[names] = svg(24, f'''<style id="current-color-scheme" type="text/css">.ColorScheme-{role} {{ color: {colour}; }}</style>
+<g class="ColorScheme-{role}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+{drawing}
+</g>''')
+
+    bell = '<path d="M5 17h14l-1.5-3v-4a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0M12 3v1"/>'
+    slash = '<path d="M3 3l18 18"/>'
+    add('notification-inactive-symbolic notifications-symbolic', bell)
+    add('notification-active-symbolic', bell + '<path d="M2 10q0-4 3-7M22 10q0-4-3-7"/>')
+    add('notifications-disabled-symbolic notification-disabled-symbolic',
+        '<path d="M6.5 10v4L5 17h11M10 20q2 2 4 0M9 5.4A5.5 5.5 0 0 1 17.5 10v3"/>' + slash)
+
+    speaker = '<path d="M3 9h4l5-4v14l-5-4H3z"/>'
+    low = 'M15 10q1.5 2 0 4'
+    medium = low + 'M17.5 7.5q4 4.5 0 9'
+    high = medium + 'M20 5q6 7 0 14'
+    colours = {'high-warning': ('NeutralText', p.WARN), 'high-danger': ('NegativeText', p.BAD)}
+    # Plasma Audio Volume and the on-screen display request both forms.
+    for level, sound in [('muted', 'M16 9.5l5 5m0-5-5 5'), ('low', low), ('medium', medium),
+                         ('high', high), ('high-warning', high), ('high-danger', high)]:
+        name = 'audio-volume-' + level
+        mark = speaker + f'<path d="{sound}"/>'
+        add(f'{name} {name}-symbolic', mark, *colours.get(level, ()))
+        add(f'{name}-rtl {name}-symbolic-rtl', f'<g transform="translate(24 0) scale(-1 1)">{mark}</g>',
+            *colours.get(level, ()))
+
+    bluetooth = '<path d="M6 7l11 10-6 5V2l6 5L6 17"/>'
+    add('network-bluetooth-symbolic', bluetooth)
+    add('network-bluetooth-activated-symbolic', bluetooth + '<path d="M4 12h1m14 0h1"/>')
+    add('network-bluetooth-inactive-symbolic', '<path d="M11 7V2l6 5-2 2M8 15l-2 2m5-3v8l5-4"/>' + slash)
+
+    wired = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M7 20h10"/>'
+    add('network-wired-symbolic network-wired-activated-symbolic', wired)
+    add('network-wired-disconnected-symbolic network-wired-unavailable-symbolic',
+        wired + '<path d="M10 8l4 4m0-4-4 4"/>')
+
+    # Plasma reports fifths of full signal. Other clients ask for quarters.
+    dot = '<circle cx="12" cy="20" r="1.5" stroke="none" fill="currentColor"/>'
+    arcs = ['M9.5 16.5q2.5-2 5 0', 'M7 14q5-4 10 0', 'M4.5 11.5q7.5-6 15 0', 'M2 9q10-8 20 0']
+    aliases = ('signal-none', 'connected-25 signal-weak', 'connected-50 signal-ok',
+               'connected-75 signal-good', '', 'signal-excellent')
+    for i, extra in enumerate(aliases):
+        names = f'network-wireless-{20*i}-symbolic network-wireless-connected-{20*i:02}-symbolic'
+        names += ''.join(f' network-wireless-{key}-symbolic' for key in extra.split())
+        if i == 5:
+            names += ' network-wireless-symbolic'
+        signal = dot if i else '<g opacity=".4">' + dot + '</g>'
+        signal += ''.join(f'<path opacity="{1 if j < i else .35}" d="{arc}"/>' for j, arc in enumerate(arcs, 1))
+        add(names, signal)
+    add('network-wireless-disconnected-symbolic', '<path d="M3 9q9-7.5 18 0M9 13l6 6m0-6-6 6"/>')
+
+    # Keep the charge visible even with the lightning bolt beside it.
+    for charging in (False, True):
+        width = 12 if charging else 17
+        outline = f'<rect x="2" y="6" width="{width}" height="12" rx="2"/>'
+        outline += '<path d="M20 6l-3 6h5l-3 6"/>' if charging else '<path d="M22 10v4"/>'
+        for percent in range(0, 101, 10):
+            name = f'battery-{percent:03}' + ('-charging' if charging else '')
+            level = (width - 4) * percent / 100
+            fill = f'<rect x="4" y="8" width="{level}" height="8" rx=".5" stroke="none" fill="currentColor"/>'
+            warning = ('NegativeText', p.BAD) if percent <= 10 and not charging else ()
+            add(f'{name} {name}-symbolic', outline + (fill if percent else ''), *warning)
+    return icons
+
+
 def drawings(size):
     places = {names: folder(mark, size) for names, mark in FOLDERS.items()}
     places['folder-open'] = folder('', size, opened=True)
@@ -147,13 +217,18 @@ def drawings(size):
 def generate(write):
     base = 'icons/moonlight'
     directories = {}
+
+    def directory(context, variant, size, low, high, group):
+        path = f'{context.lower()}/{variant}'
+        directories[path] = (context, size, low, high)
+        for names, drawing in group.items():
+            for name in names.split():
+                write(f'{base}/{path}/{name}.svg', drawing)
+
     for variant, size, low, high in [('small', 22, 8, 24), ('medium', 32, 25, 48), ('scalable', 64, 49, 512)]:
         for context, group in drawings(size).items():
-            directory = f'{context.lower()}/{variant}'
-            directories[directory] = (context, size, low, high)
-            for names, drawing in group.items():
-                for name in names.split():
-                    write(f'{base}/{directory}/{name}.svg', drawing)
+            directory(context, variant, size, low, high, group)
+    directory('Status', 'scalable', 22, 8, 512, tray())
 
     index = f'''[Icon Theme]
 Name=Moonlight

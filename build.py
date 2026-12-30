@@ -212,7 +212,24 @@ ButtonsOnRight=HIAX
     write(f'{base}/contents/layouts/org.kde.plasma.desktop-layout.js', """loadTemplate("org.kde.plasma.desktop.defaultPanel")
 for (const p of panels()) {
     p.floating = true
-    p.height += 4
+    p.lengthMode = "fill"
+    p.height += 8
+    for (const widget of p.widgets()) {
+        if (widget.type === "org.kde.plasma.systemtray") {
+            widget.currentConfigGroup = ["General"]
+            widget.writeConfig("iconSpacing", 6) // Large
+        } else if (widget.type === "org.kde.plasma.digitalclock") {
+            widget.currentConfigGroup = ["Appearance"]
+            widget.writeConfig("dateFormat", "custom")
+            widget.writeConfig("customDateFormat", "ddd d MMM")
+            widget.writeConfig("autoFontAndSize", false)
+            widget.writeConfig("fontFamily", "IBM Plex Sans")
+            // Digital Clock converts legacy weights on first load. Medium becomes 500.
+            widget.writeConfig("fontWeight", 57)
+            widget.writeConfig("fontStyleName", "Medium")
+            widget.writeConfig("fontSize", 14)
+        }
+    }
 }
 for (const d of desktops()) d.wallpaperPlugin = "moonlight.sky"
 """)

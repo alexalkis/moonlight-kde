@@ -166,9 +166,11 @@ own copy of the colour scheme, so it looks the same whatever scheme the applicat
   a solid one. The app in front has a lamp under its icon. Others that run have a dim mark, dimmer if
   minimised, and an app with several windows has a second dot beside its mark. An app that wants
   attention is in the warning orange. With names beside the icons, the lamp is as much longer as the
-  button is wider. The Moonlight layout adds four pixels to Plasma's default panel height.
-  Task icons have two more pixels of padding on each side. Updating the theme keeps an existing
-  panel's height.
+  button is wider. The panel has 16-pixel corners and eight pixels of space at each end.
+  The Moonlight layout adds eight pixels to Plasma's default height and sets tray spacing to
+  Large. Digital Clock uses IBM Plex Sans Medium at 14 pt with the smaller date below it
+  (`ddd d MMM`). Plasma shares the weight between the two lines. Updating the theme keeps
+  an existing panel's height and widget settings.
 - **Popups** have a window's edge and shadow, and paper at a menu's strength, because they are small and
   full of text. Tooltips are the same on `RAISED`, with a small shadow.
 - **A chosen row** is a tint. The name is not lit: its colour is not the style's to set. A row is solid
@@ -477,6 +479,8 @@ the overview a covered desktop shows the sky from when it was covered.
 brings the colours, both styles, the window frames, the icons and the fonts. The Moonlight icon
 theme gives the default application launcher a silver crescent with a point of amber and Peek at Desktop a moonlit
 horizon on the panel (`user-desktop-symbolic`) and in its menu (`desktop-symbolic`).
+The bell, volume, Bluetooth, wired network, Wi-Fi and battery symbols share one stroke width.
+Their lines follow the text colour, with separate colours for warnings and critical levels.
 Other uses of those icon names share the artwork.
 
 **Icons.** Folders are indigo with a moonlit rim and a strip of lamplight inside. The special

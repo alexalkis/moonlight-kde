@@ -148,7 +148,7 @@ def shadow(s, casts, pad, inner, radius, tall=None):
     s.margins(top, right, bottom, left, 'shadow-')
 
 
-def surface(tile, edge, leans, shade=None):
+def surface(tile, edge, leans, shade=None, radius=CELL):
     """A frame of paper. leans: how far along the edge's shading the top left and the bottom
     right corners are; the top right is where it starts. shade: how much darker the foot is."""
     s = Sheet()
@@ -167,7 +167,7 @@ def surface(tile, edge, leans, shade=None):
             'left': s.gradient(along(edge, tl, 1), 0, 0, 0, 1), 'right': s.gradient(along(edge, 0, br), 0, 0, 0, 1)}
     s.add('mask-center', 4, 4, box(4, 4, '#000'))
     for scale in (None, *SCALES):
-        c, line = round(CELL * (scale or 1)), max(1, round(scale or 1))
+        c, line = round(radius * (scale or 1)), max(1, round(scale or 1))
         for j, i in ((0, 0), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1), (2, 2)):
             name = NAMES[j][i]
             wash = top_shade if j == 0 else bottom_shade if j == 2 else None
@@ -201,11 +201,12 @@ PANEL_ALPHA = .93   # until a window comes near, when Plasma swaps in the solid 
 
 
 def panel(alpha):
+    radius = 16
     middle = p.mix(p.PANEL, p.PANEL2, .5)
     s = surface(sheet_of_paper(middle, paper.SOFT, alpha), p.PANEL_EDGE, (1, 0),
-                ((p.HELD, .04), (p.SHADE, .16)))
-    shadow(s, ((-6, 10, 15, .5),), (36, 40, 56, 52), 60, CELL, tall=44)
-    s.margins(4, 4, 4, 4)
+                ((p.HELD, .04), (p.SHADE, .16)), radius=radius)
+    shadow(s, ((-6, 10, 15, .5),), (36, 40, 56, 52), 60, radius, tall=44)
+    s.margins(6, 8, 6, 8)
     s.margins(8, 8, 8, 8, 'thick-')
     s.margins(0, 0, 0, 0, kind='inset')
     return s
@@ -269,7 +270,7 @@ def bar(side, deep, inset, long, colour, alpha=1, lit=None):
         w, h, bw, bh, x, y = 40, deep, long, thick, 20 - long / 2, near
     else:
         w, h, bw, bh, x, y = deep, 40, thick, long, near, 20 - long / 2
-    halo = glow(w, h, x + bw / 2, y + bh / 2, bw + 2, bh + 2, 4, lit, .6) if lit else None
+    halo = glow(w, h, x + bw / 2, y + bh / 2, bw, bh, 3, lit, .45) if lit else None
     return side, deep, both(halo, box(bw, bh, colour, alpha, dx=x, dy=y, r=1.5))
 
 
@@ -277,7 +278,7 @@ def tasks():
     """The app in front has a lamp under its icon. The others that run have a dim mark."""
     s = Sheet()
     s.add('hint-stretch-borders', 1, 1)
-    r, inset, deep = 8, (2, 3), 16
+    r, inset, deep = 9, (3, 3), 16
     states = {  # behind the icon: colour, how much of it, how much under the pointer; and the mark
         'normal': (p.HELD, 0, .12, (6, p.MARK)),
         'focus': (p.HELD, .22, .30, (18, p.LAMP, 1, p.GLOW)),
