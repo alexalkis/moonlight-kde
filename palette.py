@@ -66,6 +66,17 @@ CAPACITY = '#7f90dc'  # how full a disk is: a fact, not something alive
 TINT    = .15        # how much of the lamp there is behind something selected
 TINT_TEXT = .30      # and behind selected text, which has no lit name to help it
 
+# Folders and folded sheets, from the desktop mock-up
+FOLDER_BACK = '#2c3462'
+FLAP = ('#7484c8', '#4a5794', '#374176')
+FLAP_EDGE = '#c6d1ff'
+FOLDER_LIGHT = ('#ffd596', '#f09a45')
+GLYPH = '#dfe6ff'
+SHEET = '#2b3360'
+SHEET_EDGE = '#a9b8f5'
+FOLD = '#5a68ab'
+RULE = '#8d9ad6'
+
 # The wallpaper. The sky shades from the top of the picture down to the horizon.
 SKY     = ((0, '#070a1c'), (.30, '#0d1230'), (.58, '#1a1f4a'), (.80, '#35305f'), (.93, '#64476c'), (1, '#8f6067'))
 SKY_LIGHT = dict(        # light that is added to it; how much is in Sky.qml

@@ -28,8 +28,8 @@ buttons, folders and the panel, whatever wallpaper is behind them.
 
 **Amber is lamplight, and only what is chosen or alive has it:** the selected item, the current
 place, a switch that is on, the default button, the running app in front, the text cursor, the
-active window's close button. Amber is never decoration. The one exception is the light inside a
-folder.
+active window's close button. In icons, keep amber to the small details in the mock-up, such as
+the light inside a folder, the heading on a document and the point beside the launcher's crescent.
 
 **The window buttons are phases of the moon.** A crescent minimises, a half moon maximises, a lit
 lamp with a cross in it closes. In a window that is not active the lamp is out, until the pointer is
@@ -450,9 +450,18 @@ the overview a covered desktop shows the sky from when it was covered.
 
 **The Global Theme** is one entry in System Settings that chooses all the rest; `build.py` writes it. It
 brings the colours, both styles, the window frames, the icons and the fonts. The Moonlight icon
-theme gives the default application launcher a silver crescent and Peek at Desktop a moonlit
+theme gives the default application launcher a silver crescent with a point of amber and Peek at Desktop a moonlit
 horizon on the panel (`user-desktop-symbolic`) and in its menu (`desktop-symbolic`).
-Other uses of those icon names share the artwork. The remaining icons come from Breeze Dark.
+Other uses of those icon names share the artwork.
+
+**Icons.** Folders are indigo with a moonlit rim and a strip of lamplight inside. The special
+folders have a pale line drawing on the flap. Documents are folded sheets with a mark for the
+file type. At 24 pixels and below the lines thicken and fine details drop out. From 25 to 48
+pixels the marks are still a little larger than in the full-size drawings. The remaining icons
+come from Breeze Dark. The names follow KDE's icon requests. For an ordinary directory like
+Recipes or Projects the drawing can be chosen in Dolphin's Properties as `folder-recipes` or
+`folder-projects`. The theme doesn't choose a drawing by the directory's name.
+
 To change just the icons on an existing desktop, select Moonlight under Colours & Themes →
 Icons. A launcher with a custom icon keeps it until reset to the default. The cursor stays
 as it was. The splash is ours too.
@@ -507,8 +516,6 @@ its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 
 
 ## 7. Not decided
 
-- **Icons.** The folders in the mock-up are ours. The plan is to recolour Breeze's folders and leave
-  the rest; a whole icon set is hundreds of drawings.
 - **Lock screen and cursors.** Neither is drawn yet.
 - **The horizon** may be too purple. It could go bluer and colder.
 - **TODO: the everyday eclipse should follow the real moon.** Outside a show the picture turns copper in every eclipse
@@ -525,6 +532,7 @@ its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 
 LICENSE               GPL-2.0-or-later
 palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
+icons.py              the folders, documents and panel icons in three size ranges
 plasma_style.py       the Plasma style, as SVGs; build.py runs it
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
 install.sh            builds and installs all of it; --home does without root, --uninstall undoes it

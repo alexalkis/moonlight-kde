@@ -8,7 +8,7 @@ from the package qt6-shader-baker, and what comes out is committed."""
 import json, os, re, shutil, subprocess, sys
 import numpy as np
 from PIL import Image
-import palette as p, plasma_style
+import icons, palette as p, plasma_style
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'style'))
 import grounds as style_grounds
 
@@ -162,39 +162,6 @@ def live_wallpaper():
     shutil.copy(os.path.join(ROOT, 'mockup', 'wallpaper.jpg'), os.path.join(out, 'still.jpg'))
 
 
-def panel_icons():
-    base = 'icons/moonlight'
-    write(f'{base}/index.theme', """[Icon Theme]
-Name=Moonlight
-Comment=A crescent launcher and moonlit desktop with Breeze Dark icons
-Inherits=breeze-dark
-Example=start-here-kde
-FollowsColorScheme=true
-Directories=places/scalable
-
-[places/scalable]
-Context=Places
-Type=Scalable
-Size=32
-MinSize=8
-MaxSize=512
-""")
-    # Kickoff can request either name. Keep the cutout transparent on any panel.
-    for name in ('start-here-kde', 'start-here-kde-symbolic'):
-        write(f'{base}/places/scalable/{name}.svg', f"""<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-  <path fill="{p.PHASE}" d="M12 2 A10 10 0 1 0 22 12 A8 8 0 1 1 12 2Z"/>
-</svg>
-""")
-    # Plasma 6.6 uses user-desktop-symbolic on the panel and desktop-symbolic in the menu.
-    for name in ('user-desktop-symbolic', 'desktop-symbolic'):
-        write(f'{base}/places/scalable/{name}.svg', f"""<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-  <rect x="2.25" y="3.75" width="19.5" height="16.5" rx="2.25" fill="none" stroke="{p.PHASE}" stroke-width="1.5"/>
-  <circle cx="16" cy="9.5" r="2.75" fill="{p.INK}"/>
-  <path fill="{p.MOON}" d="M2.25 16 Q7 10 12 14.5 Q15 17 21.75 13.5 V18 Q21.75 20.25 19.5 20.25 H4.5 Q2.25 20.25 2.25 18Z"/>
-</svg>
-""")
-
-
 def global_theme():
     """One entry in System Settings that chooses all the rest. What it names has to be installed."""
     base = 'plasma/look-and-feel/moonlight'
@@ -289,7 +256,7 @@ if '--shader' in sys.argv:
 
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()
-konsole(); wallpaper(); live_wallpaper(); panel_icons(); global_theme(); splash()
+konsole(); wallpaper(); live_wallpaper(); icons.generate(write); global_theme(); splash()
 for where, bg in plasma_style.grounds().items():
     readable(where, p.INK, bg)
     readable(where + ', dim text', p.INK_DIM, bg)
