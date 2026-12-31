@@ -36,11 +36,14 @@ static std::shared_ptr<KDecoration3::DecorationShadow> moonShadow()
     }
     const QMargins padding = Shadow::Far.padding;
     const QRectF box(padding.left(), padding.top(), Box, Box);
+    // Kept, though the shadow goes with the last window that has one: it takes some 40 ms to
+    // make, and KWin would stand still for them each time a lone window is restored.
+    static const QImage image = Shadow::cast(Shadow::Far, Box, Radius);
 
     auto shadow = std::make_shared<KDecoration3::DecorationShadow>();
     shadow->setPadding(padding);
     shadow->setInnerShadowRect(QRectF(box.center(), QSizeF(1, 1)));
-    shadow->setShadow(Shadow::cast(Shadow::Far, Box, Radius));
+    shadow->setShadow(image);
     shared = shadow;
     return shadow;
 }
