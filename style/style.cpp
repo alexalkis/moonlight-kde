@@ -208,12 +208,23 @@ void Style::polish(QApplication *application)
 {
     KStyle::polish(application);
     application->installEventFilter(this);
+    m_everywhere = true;
 }
 
 void Style::unpolish(QApplication *application)
 {
     application->removeEventFilter(this);
+    m_everywhere = false;
     KStyle::unpolish(application);
+}
+
+/** The application's filter sees what happens to every widget, and a second one would do it all
+ *  twice. But this can be the style of one widget only, in an application that has another. */
+void Style::watch(QWidget *w)
+{
+    if (!m_everywhere) {
+        w->installEventFilter(this);
+    }
 }
 
 void Style::polish(QWidget *w)
@@ -232,16 +243,16 @@ void Style::polish(QWidget *w)
 
     if (isPopup(w)) {
         w->setAttribute(Qt::WA_TranslucentBackground);
-        w->installEventFilter(this);
+        watch(w);
     } else if (isSheet(w)) {
         w->setAttribute(Qt::WA_StyledBackground);
-        w->installEventFilter(this);
+        watch(w);
     } else if (qobject_cast<QToolBar *>(w) || qobject_cast<QMenuBar *>(w) || qobject_cast<QStatusBar *>(w)) {
         w->setAutoFillBackground(false);
-        w->installEventFilter(this);
+        watch(w);
     } else if (auto *area = qobject_cast<QAbstractScrollArea *>(w)) {
         area->viewport()->setAttribute(Qt::WA_Hover);
-        w->installEventFilter(this);
+        watch(w);
         // Dolphin's Places delegate positions both the headings and the icons itself.
         // Give the whole view a gutter, including the scrollbar, in its dock.
         if (w->inherits("KFilePlacesView")) {

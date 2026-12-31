@@ -74,9 +74,11 @@ private:
     void drawDial(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
     void drawTitleBar(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const;
 
+    void watch(QWidget *widget);
     int mnemonics(const QStyleOption *option, const QWidget *widget) const;
 
     ControlElement m_capacityBar;
+    bool m_everywhere = false; ///< this is the application's style, and filters all its events
     bool m_alt = false; ///< the letters to press with Alt are shown while it is down
     QPointer<QWidget> m_drag;
     QPoint m_dragFrom;
