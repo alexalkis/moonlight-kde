@@ -14,6 +14,10 @@ import grounds as style_grounds
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, 'dist', 'share')
+# The folders that are all ours. install.sh --uninstall has the same ones.
+OURS = ('plasma/look-and-feel/moonlight', 'plasma/desktoptheme/moonlight', 'plasma/wallpapers/moonlight.sky',
+        'wallpapers/MoonlightAthens', 'icons/moonlight', f'icons/{cursors.THEME}', 'kwin/effects/moonlight_login')
+SPDX = '# SPDX-FileCopyrightText: 2026 Alex Argiropoulos\n# SPDX-License-Identifier: GPL-2.0-or-later\n\n'
 
 
 def write(path, text):
@@ -82,7 +86,7 @@ IntensityEffect=0
             f'activeBackground={csv(p.RAISED)}', f'activeBlend={csv(p.MOON)}',
             f'activeForeground={csv(p.INK)}', f'inactiveBackground={csv(p.DUSK)}',
             f'inactiveBlend={csv(p.LINE)}', f'inactiveForeground={csv(p.INK_DIM)}']) + '\n']
-    text = '\n'.join(parts)
+    text = SPDX + '\n'.join(parts)
     write('color-schemes/Moonlight.colors', text)
     return text
 
@@ -102,7 +106,7 @@ def konsole():
         out += [f'[Color{i}]\nColor={csv(c)}\n', f'[Color{i}Intense]\nColor={csv(bright)}\n',
                 f'[Color{i}Faint]\nColor={csv(p.mix(c, p.DEEP, .35))}\n']
     out.append('[General]\nBlur=false\nColorRandomization=false\nDescription=Moonlight\nOpacity=1\nWallpaper=\n')
-    write('konsole/Moonlight.colorscheme', '\n'.join(out))
+    write('konsole/Moonlight.colorscheme', SPDX + '\n'.join(out))
 
 
 # Changes to shared brushwork invalidate both the still picture and the live layers.
@@ -297,6 +301,19 @@ def cursor_theme():
     shutil.copytree(cache, os.path.join(OUT, 'icons', cursors.THEME), symlinks=True)
 
 
+def licence():
+    """Each part can be passed on without the others, so each has the licence, and names whose moon it shows."""
+    for f in OURS:
+        shutil.copy(os.path.join(ROOT, 'LICENSE'), os.path.join(OUT, f))
+    for f in ('plasma/look-and-feel/moonlight', 'wallpapers/MoonlightAthens'):     # the live wallpaper has its own
+        write(f'{f}/contents/credits.txt', """The moon's face  NASA/Goddard Space Flight Center Scientific Visualization Studio, CGI Moon Kit
+                 (Lunar Reconnaissance Orbiter): https://svs.gsfc.nasa.gov/4720
+The stars        Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren, 1991)
+
+NASA has not endorsed this theme.
+""")
+
+
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()
 konsole(); wallpaper(); live_wallpaper(); icons.generate(write); cursor_theme(); global_theme(); splash()
@@ -306,12 +323,11 @@ for where, bg in plasma_style.grounds().items():
 for text in style_grounds.texts():
     readable(*text)
 plasma_style.write(os.path.join(OUT, 'plasma', 'desktoptheme', 'moonlight'), scheme)
+licence()
 if '--install' in sys.argv:
     share = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
-    # The folders that are all ours are replaced, or what a new version no longer has would stay.
-    # The same ones as in install.sh --uninstall.
-    for f in ('plasma/look-and-feel/moonlight', 'plasma/desktoptheme/moonlight', 'plasma/wallpapers/moonlight.sky',
-              'wallpapers/MoonlightAthens', 'icons/moonlight', f'icons/{cursors.THEME}', 'kwin/effects/moonlight_login'):
+    # Replaced, or what a new version no longer has would stay.
+    for f in OURS:
         old = os.path.join(share, f)
         if os.path.isdir(old) and not os.path.islink(old):
             shutil.rmtree(old)

@@ -543,11 +543,12 @@ black for about four seconds, longer than the whole eclipse. This goes for any s
 Screen (SDDM), Apply Plasma Settings gives the login screen the desktop's settings, and then the eclipse was seen from
 the start. The effect could have waited for the monitor instead, but that makes every login longer.
 
-**The licence** is GPL-2.0-or-later, for the code and for the pictures the code paints: the text is in `LICENSE`.
+**The licence** is GPL-2.0-or-later, for the code and for the pictures the code paints: the text is in `LICENSE`,
+and `build.py` puts a copy in every folder it makes.
 Like much of KDE, whoever passes on a changed version passes on its source too. Not under it is what came from others:
 NASA's pictures (the moon, the Milky Way) are generally not under
 copyright in the United States; NASA asks to be named and not to seem to endorse. The credits are in
-`wallpaper/package/contents/credits.txt`. NASA's newer star map of 2020 is not used, because
+`wallpaper/package/contents/credits.txt`, and `build.py` writes shorter ones for the splash and the still wallpaper. NASA's newer star map of 2020 is not used, because
 its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 IGO).
 
 ## 7. Not decided
@@ -565,6 +566,8 @@ its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 
 ## 8. Files
 
 ```
+README.md             what it is, and how to install it
+BUILD-KUBUNTU.md      building and testing it on Kubuntu 26.10, step by step
 LICENSE               GPL-2.0-or-later
 palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
@@ -623,8 +626,8 @@ mockup/
   moon-map.jpg        NASA's map of the moon
 ```
 
-`./install.sh` is the way to install it. Only two files need root, the window frames and the application
-style; all the rest goes in `~/.local/share`. On Debian and Ubuntu it offers to install the packages it
+`./install.sh` is the way to install it. Only three files need root: the window frames, the application
+style, and the paper for QML windows, which the style loads. All the rest goes in `~/.local/share`. On Debian and Ubuntu it offers to install the packages it
 is missing. It was tried in a sandbox with a stand-in for sudo: installing, updating, uninstalling,
 `--home`, and a fresh copy without the packages. Not tried: the real sudo and apt, and other
 distributions.
