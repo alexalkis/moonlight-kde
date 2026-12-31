@@ -67,6 +67,10 @@ QT_PLUGIN_PATH="$PWD/build/kubuntu/style/plugins" QT_STYLE_OVERRIDE=moonlight \
     build/kubuntu/style/gallery live
 ```
 
+## Every test
+
+`./test.sh` builds into build/test and runs these checks and the wallpaper's tests together. It also needs `nodejs`, `python3-astropy`, `qt6-declarative-dev-tools` and `kwin-wayland`, which `install-deps-kubuntu.sh` does not install.
+
 ## Preview or install
 
 From a Plasma Wayland desktop, run `./try.sh` for a nested preview with separate Plasma settings. It still has access to your files.

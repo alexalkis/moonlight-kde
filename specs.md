@@ -242,7 +242,7 @@ even on an inactive window. A change of direction starts where the last frame le
 The application style and the decoration both read Plasma's `KDE/AnimationDurationFactor`
 from `kdeglobals` when a transition starts. Zero makes changes immediate.
 
-With `-DGALLERY=ON`, run `build/style/motion` from the project root to check the lighting,
+`test.sh` runs `style/test/motion.cpp`, which checks the lighting,
 shadow falloff, transitions, reversals and disabled animations off-screen. It uses its own
 temporary settings.
 
@@ -577,6 +577,7 @@ plasma_style.py       the Plasma style, as SVGs; build.py runs it
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
 install.sh            builds and installs all of it; --home does without root, --uninstall undoes it
 previews/             what System Settings shows of the Global Theme: a real desktop
+test.sh               builds it and runs every test below, each QML one in a KWin without a screen
 try.sh                the theme on a whole Plasma desktop, in a window, with its own settings
 decoration/           the window frames, in C++; needs libkdecorations3-dev
   generate.py         writes palette.h and paper.png for them

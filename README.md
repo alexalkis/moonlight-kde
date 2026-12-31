@@ -6,7 +6,7 @@ Amber means one thing: this is chosen, or it is running.
 
 ![The desktop](previews/fullscreenpreview.jpg)
 
-*A real desktop on 25 December 2026. The folders and documents have had icons of their own since.*
+*A real desktop, under the sky of 1 January 2027.*
 
 ## What is in it
 
@@ -53,15 +53,14 @@ keeps the key on your computer in plain text.
 ## Working on it
 
 [specs.md](specs.md) says what the theme has to look like, why, and what each file is for.
-[BUILD-KUBUNTU.md](BUILD-KUBUNTU.md) says how to build it and test the C++ parts without installing anything. The wallpaper's tests
-need Node.js, python3-astropy and Qt's `qmltestrunner`, and the last a graphics card:
+[BUILD-KUBUNTU.md](BUILD-KUBUNTU.md) says how to build it without installing anything.
 
 ```bash
-python3 build.py
-for t in wallpaper/test/check_*.mjs; do node "$t"; done
-python3 wallpaper/test/check_sky.py
-/usr/lib/qt6/bin/qmltestrunner -input wallpaper/test
+./test.sh
 ```
+
+builds everything and runs every test, in about half a minute. It installs nothing and opens no window. Besides
+what building takes it needs Node.js, python3-astropy, KWin and Qt's `qmltestrunner`, and says so if one is missing.
 
 ## Licence
 
