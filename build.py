@@ -241,7 +241,12 @@ for (const p of panels()) {
 }
 for (const d of desktops()) d.wallpaperPlugin = "moonlight.sky"
 """)
-    shutil.copytree(os.path.join(ROOT, 'previews'), os.path.join(OUT, base, 'contents', 'previews'))
+    # By name: the folder also has pictures that are only for us.
+    previews = os.path.join(OUT, base, 'contents', 'previews')
+    os.makedirs(previews)
+    for f in ('preview.png', 'fullscreenpreview.jpg', 'splash.png'):
+        shutil.copy(os.path.join(ROOT, 'previews', f), previews)
+
 
 def splash():
     """The splash belongs to the Global Theme. What flies its moon to the wallpaper is an effect of KWin,
@@ -303,7 +308,12 @@ for text in style_grounds.texts():
 plasma_style.write(os.path.join(OUT, 'plasma', 'desktoptheme', 'moonlight'), scheme)
 if '--install' in sys.argv:
     share = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
-    # Replace the cursor directory cleanly so existing symlinks never collide.
-    shutil.rmtree(os.path.join(share, 'icons', cursors.THEME), ignore_errors=True)
+    # The folders that are all ours are replaced, or what a new version no longer has would stay.
+    # The same ones as in install.sh --uninstall.
+    for f in ('plasma/look-and-feel/moonlight', 'plasma/desktoptheme/moonlight', 'plasma/wallpapers/moonlight.sky',
+              'wallpapers/MoonlightAthens', 'icons/moonlight', f'icons/{cursors.THEME}', 'kwin/effects/moonlight_login'):
+        old = os.path.join(share, f)
+        if os.path.isdir(old) and not os.path.islink(old):
+            shutil.rmtree(old)
     shutil.copytree(OUT, share, dirs_exist_ok=True, symlinks=True)
     print('installed in', share)
