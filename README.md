@@ -1,5 +1,6 @@
 # Moonlight for KDE Plasma 6
 
+[![Download Moonlight 0.9.0 Beta 1](https://img.shields.io/badge/Download-Moonlight%200.9.0%20Beta%201-3868a8)](https://github.com/alexalkis/moonlight-kde/releases/tag/v0.9.0-beta.1)
 [![Build and test](https://github.com/alexalkis/moonlight-kde/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/alexalkis/moonlight-kde/actions/workflows/build.yml)
 ![Plasma 6.3 or later](https://img.shields.io/badge/Plasma-6.3%2B-333a64)
 [![GPL 2.0 or later](https://img.shields.io/badge/licence-GPL--2.0--or--later-333a64)](LICENSE)
