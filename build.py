@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Writes the theme into dist/share, laid out like ~/.local/share.
 `build.py --install` also copies it there. It never switches anything on.
+`build.py --install-built` copies the existing dist/share after install.sh has built the plugins.
 `build.py --shader` compiles the shaders of the wallpaper and the splash, after a change to them: that takes Qt's qsb,
 from the package qt6-shader-baker, and what comes out is committed."""
 import json, os, re, shutil, subprocess, sys
@@ -318,17 +319,23 @@ NASA has not endorsed this theme.
 """)
 
 
-shutil.rmtree(OUT, ignore_errors=True)
-scheme = colour_scheme()
-konsole(); wallpaper(); live_wallpaper(); icons.generate(write); cursor_theme(); global_theme('--home' in sys.argv); splash()
-for where, bg in plasma_style.grounds().items():
-    readable(where, p.INK, bg)
-    readable(where + ', dim text', p.INK_DIM, bg)
-for text in style_grounds.texts():
-    readable(*text)
-plasma_style.write(os.path.join(OUT, 'plasma', 'desktoptheme', 'moonlight'), scheme)
-licence()
-if '--install' in sys.argv:
+if '--install-built' not in sys.argv:
+    shutil.rmtree(OUT, ignore_errors=True)
+    scheme = colour_scheme()
+    konsole(); wallpaper(); live_wallpaper(); icons.generate(write); cursor_theme(); global_theme('--home' in sys.argv); splash()
+    for where, bg in plasma_style.grounds().items():
+        readable(where, p.INK, bg)
+        readable(where + ', dim text', p.INK_DIM, bg)
+    for text in style_grounds.texts():
+        readable(*text)
+    plasma_style.write(os.path.join(OUT, 'plasma', 'desktoptheme', 'moonlight'), scheme)
+    licence()
+
+if '--install' in sys.argv or '--install-built' in sys.argv:
+    # licence() runs last. Check the staged theme before removing an older installation.
+    for f in OURS:
+        if not os.path.isfile(os.path.join(OUT, f, 'LICENSE')):
+            sys.exit(f'Incomplete dist/share: missing {f}/LICENSE. Run python3 build.py first.')
     share = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
     # Replaced, or what a new version no longer has would stay.
     for f in OURS:

@@ -84,7 +84,7 @@ else
     sudo install -m 644 "$(built "$frames")" "$plugins/$frames"
     sudo install -m 644 "$(built "$style")" "$plugins/$style"
     sudo install -D -m 644 "$(built "$quick")" "$plugins/$quick"
-    python3 build.py --install
+    python3 build.py --install-built
 fi
 
 cat <<END
