@@ -3,6 +3,7 @@ name: Build and test
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]*']
     paths-ignore:
       - '**/*.md'
       - '.github/ISSUE_TEMPLATE/**'
@@ -21,12 +22,22 @@ concurrency:
 
 jobs:
   moonlight:
+    if: github.event.deleted != true
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      - name: Check release version
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          version=$(jq -er '.KPlugin.Version' wallpaper/package/metadata.json)
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Use a version tag matching wallpaper/package/metadata.json (v$version)"
+            exit 1
+          fi
 
       - name: Install build and test dependencies
         timeout-minutes: 5
@@ -99,6 +110,18 @@ jobs:
       - name: Build and verify portable downloads
         run: ./package.sh
 
+      - name: Save verified release files
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@v6
+        with:
+          name: moonlight-release
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/release/moonlight-home.tar.gz
+            dist/release/moonlight-wallpaper.zip
+            dist/release/SHA256SUMS
+
       - name: Save logs and widget galleries
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
@@ -109,3 +132,40 @@ jobs:
             build/test/logs/
             build/test/widgets*.png
             build/install.log
+
+  draft:
+    needs: moonlight
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: moonlight-release
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum --check SHA256SUMS
+          tag="$GITHUB_REF_NAME"
+          commit=$(gh api "repos/$GH_REPO/commits/tags/$tag" --jq .sha)
+          if [[ "$commit" != "$GITHUB_SHA" ]]; then
+            echo "::error::The tag no longer points to the tested commit."
+            exit 1
+          fi
+          # Include unpublished drafts and stop on API errors.
+          existing=$(gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$existing"; then
+            echo "::error::A release already exists for $tag. Review it before retrying."
+            exit 1
+          fi
+          flags=()
+          if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$tag" --verify-tag --draft "${flags[@]}" \
+            --title "Moonlight ${tag#v}" \
+            --notes "[Installation instructions]($GITHUB_SERVER_URL/$GH_REPO/blob/$tag/README.md#install)" \
+            moonlight-home.tar.gz moonlight-wallpaper.zip SHA256SUMS
