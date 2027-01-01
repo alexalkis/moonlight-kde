@@ -69,4 +69,4 @@ On Plasma Wayland, `./try.sh` opens a nested desktop with separate settings. It 
 
 [Build and test](https://github.com/alexalkis/moonlight-kde/actions/workflows/build.yml) runs on pushes to `main` and on pull requests. You can also start it from the Actions tab. A newer run on the same ref cancels the previous one.
 
-Each run starts on Ubuntu 26.04, builds from a fresh checkout with `./test.sh`, then checks `./install.sh --home` in a temporary home directory. Open the run and download `moonlight-test-results` for the logs and both widget galleries. The workflow keeps available results for seven days, including those from failed tests.
+Each run starts on Ubuntu 26.04, builds from a fresh checkout with `./test.sh`, then checks `./install.sh --home` in a temporary home directory. Last it runs the full `./install.sh` and `./install.sh --uninstall`, and checks that nothing is left behind. Open the run and download `moonlight-test-results` for the logs and both widget galleries. The workflow keeps available results for seven days, including those from failed tests.

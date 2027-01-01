@@ -28,7 +28,7 @@ jobs:
           ./install-deps-kubuntu.sh
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             qt6-declarative-dev libkf6coreaddons-dev \
-            fonts-ibm-plex python3-astropy dbus-daemon kwin-wayland \
+            fonts-ibm-plex python3-astropy dbus-daemon kwin-wayland kwin-style-breeze \
             libgl1-mesa-dri libegl-mesa0 qt6-wayland qt6-declarative-dev-tools \
             qml6-module-qtcore qml6-module-qtquick qml6-module-qtquick-window \
             qml6-module-qtqml-workerscript qml6-module-qttest
@@ -55,6 +55,35 @@ jobs:
           test ! -e "$theme/layouts/defaults"
           test -s "$XDG_DATA_HOME/plasma/wallpapers/moonlight.sky/contents/ui/main.qml"
 
+      - name: Check full installation and removal
+        run: |
+          export PATH="/usr/bin:/bin:$PATH"
+          export HOME="$(mktemp -d)"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          plugins="/usr/lib/$(uname -m)-linux-gnu/qt6/plugins"
+          files="org.kde.kdecoration3/moonlight.so styles/moonlightstyle.so moonlight/quickpaper.so"
+          ./install.sh
+          diff -qr --no-dereference dist/share "$XDG_DATA_HOME"
+          for f in $files; do
+            cmp "build/stage$plugins/$f" "$plugins/$f"
+            test "$(stat -c '%U %a' "$plugins/$f")" = "root 644"
+          done
+          theme="$XDG_DATA_HOME/plasma/look-and-feel/moonlight/contents"
+          grep -Eq '^widgetStyle=' "$theme/defaults"
+          grep -Eq '^library=' "$theme/defaults"
+
+          ./install.sh --uninstall
+          left="$(find "$XDG_DATA_HOME" ! -type d)"
+          for f in $files; do
+            if [ -e "$plugins/$f" ]; then left="$left $plugins/$f"; fi
+          done
+          if [ -n "$left" ] || [ -e "$plugins/moonlight" ]; then
+            echo "Left behind after --uninstall: $left" >&2
+            exit 1
+          fi
+          # Plasma's own window frames are still there.
+          test -e "$plugins/org.kde.kdecoration3/org.kde.breeze.so"
+
       - name: Save logs and widget galleries
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
@@ -64,3 +93,4 @@ jobs:
           path: |
             build/test/logs/
             build/test/widgets*.png
+            build/install.log
