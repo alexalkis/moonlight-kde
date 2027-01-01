@@ -4,13 +4,17 @@
 ![Plasma 6.3 or later](https://img.shields.io/badge/Plasma-6.3%2B-333a64)
 [![GPL 2.0 or later](https://img.shields.io/badge/licence-GPL--2.0--or--later-333a64)](LICENSE)
 
-A dark theme for KDE Plasma 6: a moonlit night over Athens, soft paper, and lamps where something is
-alive. The moon at the upper right is the only light, so every edge is brightest at its top right corner.
-Amber means one thing: this is chosen, or it is running.
+Moonlight is a dark theme for KDE Plasma 6, inspired by a moonlit night over Athens.
+
+The live wallpaper follows the stars, the planets and the phases of the moon. Windows and panels
+have the subtle texture of paper, lit from the upper right. Warm amber highlights mark selections
+and running applications.
+
+The same moon that lights your desktop emerges from an eclipse as you log in.
 
 ![An empty Plasma desktop with a crescent moon above the Acropolis and a floating panel](previews/desktop.jpg)
 
-*A real desktop, under the sky of 1 January 2027.*
+*Desktop screenshot, 1 January 2027.*
 
 ## The living sky
 
@@ -18,53 +22,63 @@ Amber means one thing: this is chosen, or it is running.
 
 *Looking south from Athens. Twelve hours in eight seconds, from New Year's Eve into 1 January 2027.*
 
-With the live wallpaper selected, right-click the desktop and choose **Play the Night** to watch a full day of sky in 30 seconds.
+With the live wallpaper active, right-click the desktop and choose **Play the Night** to watch
+24 hours pass in 30 seconds.
 
-## What is in it
+## What's included
 
-- **Live wallpaper:** the real sky over Athens, or over any of some four hundred other places, with the moon's true phase,
-  the planets, eclipses and shooting stars. It rests while it is covered, while the screen is locked and on battery.
-- **Application style** for Qt programs, and paper for QML windows such as System Settings.
-- **Window frames:** a crescent minimises, a half moon maximises, a lamp closes.
-- **Plasma style** for the panel and popups, **colours**, **icons**, **cursors**, a **Konsole** colour scheme, a still wallpaper,
-  and a **splash screen** in which the moon comes out of an eclipse.
+- **Live wallpaper** — Watch the sky over Athens or choose from around 400 locations worldwide.
+  Look out for lunar eclipses and shooting stars. Animation pauses when the desktop is hidden,
+  the screen is locked or the computer is running on battery power.
+- **Application style** — Native styling for Qt applications and textured backgrounds for
+  Qt Quick applications such as System Settings.
+- **Window frames** — A crescent minimises, a half moon maximises, a lamp closes.
+- **Plasma style** — Matching panels, pop-ups, colours, icons and cursors.
+- **Login and lock screen** — An animated splash screen and still backgrounds for the desktop
+  and lock screen.
+- **Konsole** — A matching terminal colour scheme.
 
-One Global Theme chooses nearly all of it. Konsole has its own setting.
+You can apply most of Moonlight through a single Global Theme. The lock screen background and
+Konsole colour scheme are separate choices.
 
-![Dolphin, the Desktop and Wallpaper dialog and System Settings showing Moonlight as the Global Theme](previews/applications.jpg)
+![Dolphin, the Desktop and Wallpaper dialogue and System Settings showing Moonlight as the Global Theme](previews/applications.jpg)
 
 ## Compatibility
 
 | Environment | Status |
 | --- | --- |
-| Plasma 6.3 or later | Required. Desktop testing on Plasma 6.6 with Wayland. |
-| Kubuntu | Built and tested on 26.04 amd64. An earlier build ran on 26.10 in VirtualBox. |
-| X11 and other distributions | Untested. Reports from Fedora KDE and Arch are especially welcome. |
-| HDR | A monitor switching into HDR at login can hide the splash. See the HDR notes in [the specification](specs.md). |
-| Software rendering | The wallpaper falls back to a still picture. |
+| KDE Plasma | Requires 6.3 or later. Tested on Plasma 6.6 with Wayland. |
+| Kubuntu | Built and tested on 26.04 amd64. An earlier build also ran on 26.10 in VirtualBox. |
+| X11 and other distributions | Untested. Reports from Fedora KDE and Arch users are especially welcome. |
+| HDR | If your monitor switches to HDR at login, you may miss the splash screen. See the [HDR notes](specs.md). |
+| Software rendering | The wallpaper falls back to a still image. |
 
-## Install
+<a id="install"></a>
 
-Choose one method. Each installs files without changing your desktop settings.
+## Installation
 
-### Wallpaper only
+Choose one of the three options below. Installation leaves your current desktop settings unchanged.
 
-Download `moonlight-wallpaper.zip` from [Releases](https://github.com/alexalkis/moonlight-kde/releases).
-From the download folder, run
+### Live wallpaper only
+
+Choose this option to keep your current theme. Download `moonlight-wallpaper.zip` from
+[Releases](https://github.com/alexalkis/moonlight-kde/releases) and run the following command
+in your downloads folder.
 
 ```bash
 kpackagetool6 -t Plasma/Wallpaper -i moonlight-wallpaper.zip
 ```
 
 Right-click the desktop, open **Desktop and Wallpaper** and select **Moonlight** as the wallpaper type.
-For updates use `-u` in place of `-i`. To remove it, switch wallpapers and run
-`kpackagetool6 -t Plasma/Wallpaper -r moonlight.sky`.
 
-### Home theme without compiling
+### Prebuilt theme (no root required)
 
-Download `moonlight-home.tar.gz` from [Releases](https://github.com/alexalkis/moonlight-kde/releases).
-It includes the live wallpaper and all theme assets. It leaves the system application style, window
-frames and title-bar layout alone. Install IBM Plex Sans and Mono for the intended typography.
+This package includes the live wallpaper and the Global Theme. It keeps your existing application
+style, window frames and title-bar button layout. For the intended typography, install IBM Plex Sans
+and IBM Plex Mono.
+
+Download `moonlight-home.tar.gz` from [Releases](https://github.com/alexalkis/moonlight-kde/releases)
+and run these commands in your downloads folder.
 
 ```bash
 tar -xzf moonlight-home.tar.gz
@@ -72,9 +86,12 @@ cd moonlight-home
 ./install-home.sh
 ```
 
-Keep the extracted folder for removal. To update, extract the new archive into a fresh folder and run its installer.
+Keep the extracted folder. You'll need the installer to remove the theme.
 
 ### Full theme from source
+
+Choose this option for Moonlight's Qt application style and KWin window frames.
+Run the installer as your regular user.
 
 ```bash
 git clone https://github.com/alexalkis/moonlight-kde.git
@@ -82,54 +99,95 @@ cd moonlight-kde
 ./install.sh
 ```
 
-Run it as yourself. On Debian and Ubuntu it offers to install the packages that are missing. It asks for your
-password for those and for three files, the window frames and the application style. The rest goes in
-`~/.local/share`. `./install.sh --home` needs no root. It skips those three files and
-omits the application style, window decoration and title-bar button layout from the Global Theme defaults.
+On Debian and Ubuntu, the installer offers to install missing dependencies. It uses `sudo` for
+those packages and three system-wide plugins. The remaining files go in `~/.local/share` by default.
 
-### Apply the theme
+To build the equivalent of the prebuilt theme from source, run `./install.sh --home` instead.
+This requires the build dependencies but no administrator privileges.
 
-In System Settings, under Colours & Themes, choose the Global Theme **Moonlight**.
-"Desktop and window layout" also brings the live wallpaper, but **it replaces your panels and widgets**. To keep them, leave it
-out, then right-click the desktop, open Desktop and Wallpaper, and choose the wallpaper type Moonlight.
+### Preview on Wayland
 
-For a matching lock screen, open **Screen Locking** in System Settings, choose the wallpaper settings and
-select the still image **Moonlight: Lock Screen**. Plasma keeps its own clock and unlock controls.
+To try Moonlight before installing it, run `./try.sh` from the source directory with the
+[build dependencies](BUILD-KUBUNTU.md#dependencies) installed. It opens a Plasma desktop
+in a window with its own settings. **The preview shares your personal files with your regular
+desktop.** Deleting a file in the preview also deletes it from your computer.
 
-For source installs, run the same install command again to update, also after an upgrade of Plasma, then log out and in. The
-folders it made are replaced whole, so keep nothing of your own in them.
+## Applying the theme
 
-On Wayland, `./try.sh` in a source checkout opens a whole Plasma desktop in a window, with settings of its own. Your files in
-there are the real ones.
+1. Open **System Settings → Colours & Themes → Global Theme** and select **Moonlight**.
+2. **Leave Desktop and window layout unchecked to keep your panels and widgets.**
+   Selecting it replaces them with Moonlight's layout and enables the live wallpaper.
+3. If you kept your layout, right-click the desktop, open **Desktop and Wallpaper** and
+   select **Moonlight** as the wallpaper type.
 
-### Remove the theme
+For the matching lock screen background, open **Screen Locking** in System Settings, go to
+the wallpaper settings and select **Moonlight: Lock Screen**. Plasma keeps its own clock
+and unlock controls.
 
-Choose another theme, desktop wallpaper and lock screen background first. For the prebuilt archive, run
-`./install-home.sh --uninstall` in the extracted folder. For source installs, use `./install.sh --uninstall --home`
-to leave system plugins in place. Plain `./install.sh --uninstall` also removes the shared plugins if your
-installed theme selects the native Moonlight style. This affects other users of a full installation.
+In Konsole, open **Settings → Edit Current Profile → Appearance** and select **Moonlight**.
 
 ## Live weather
 
-It is off, and without it the wallpaper uses no network. With it on, the wallpaper sends the coordinates of the
-chosen city and your own API key to [OpenWeatherMap](https://openweathermap.org/api/current) over HTTPS. Plasma
-keeps the key on your computer in plain text.
+Live weather is disabled by default. The wallpaper works entirely offline unless you enable it.
 
-## Working on it
+To enable live weather, open **Desktop and Wallpaper**, select **Use OpenWeatherMap for the
+selected city**, enter your API key and choose **Check key**. Click **Apply** to save your settings.
 
-[specs.md](specs.md) says what the theme has to look like, why, and what each file is for.
-[BUILD-KUBUNTU.md](BUILD-KUBUNTU.md) says how to build it without installing anything.
+The wallpaper sends your chosen city's coordinates and your API key to
+[OpenWeatherMap](https://openweathermap.org/api/current) over HTTPS. **Plasma stores the key
+on your computer in plain text.**
+
+## Updating and uninstalling
+
+### Updating
+
+Updates replace the existing theme directories. Keep any personal files or customisations elsewhere.
+
+- **Live wallpaper only** — Download the new ZIP file and run
+  `kpackagetool6 -t Plasma/Wallpaper -u moonlight-wallpaper.zip`.
+- **Prebuilt theme** — Extract the new archive into a fresh folder and run `./install-home.sh` there.
+- **From source** — Update your checkout and repeat the original install command.
+  Rebuild after a Plasma upgrade as well. Log out and back in to load the updated plugins.
+
+### Uninstalling
+
+Switch to another wallpaper first. If you also use the Moonlight theme or lock screen background,
+choose replacements for those too.
+
+| Installation | Removal command |
+| --- | --- |
+| Live wallpaper only | `kpackagetool6 -t Plasma/Wallpaper -r moonlight.sky` |
+| Prebuilt theme | `./install-home.sh --uninstall` in the extracted folder |
+| Home-only build from source | `./install.sh --uninstall --home` in the source directory |
+| Full theme from source | `./install.sh --uninstall` in the source directory |
+
+**Removing the full theme also removes the shared plugins for all users.** To remove only your
+own theme files and keep those plugins, use `./install.sh --uninstall --home`.
+
+## Development
+
+The [design specification](specs.md) explains the visual design and the purpose of each file.
+The [Kubuntu build guide](BUILD-KUBUNTU.md) covers building and testing Moonlight without
+installing the theme.
+
+On Kubuntu, install the build and test dependencies once, then run the test suite.
 
 ```bash
+./install-deps-kubuntu.sh --tests
 ./test.sh
 ```
 
-builds everything and runs the tests in virtual sessions. It leaves your desktop alone. On Kubuntu,
-`./install-deps-kubuntu.sh --tests` installs the build and test dependencies. `./package.sh` creates
-and verifies the two portable downloads.
+The tests use virtual desktop sessions and leave your desktop settings unchanged.
+Run `./package.sh` to build and verify both downloadable packages.
+
+## LLMs
+
+Moonlight was developed with assistance from Opus 5.6, Astra 6.3 and Gemini Neon.
 
 ## Licence
 
-GPL-2.0-or-later; the text is in [LICENSE](LICENSE). The moon's face and the Milky Way are made from NASA's
-pictures, which that licence does not cover, and the stars come from the Yale Bright Star Catalogue: see the
-[credits](wallpaper/package/contents/credits.txt). NASA has not endorsed this theme.
+Moonlight is licensed under [GPL-2.0-or-later](LICENSE).
+
+The lunar surface and Milky Way use NASA imagery, which falls outside this licence.
+The star data comes from the Yale Bright Star Catalogue. See the
+[credits](wallpaper/package/contents/credits.txt) for details. NASA has not endorsed this theme.
