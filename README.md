@@ -19,7 +19,7 @@ Amber means one thing: this is chosen, or it is running.
 
 One Global Theme chooses nearly all of it. Konsole has its own setting.
 
-![Dolphin, KCalc and System Settings with Moonlight selected as the Global Theme](previews/applications.jpg)
+![Dolphin, the Desktop and Wallpaper dialog and System Settings showing Moonlight as the Global Theme](previews/applications.jpg)
 
 ## The living sky
 
