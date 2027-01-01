@@ -171,7 +171,7 @@ def live_wallpaper():
     shutil.copy(os.path.join(ROOT, 'mockup', 'wallpaper.jpg'), os.path.join(out, 'still.jpg'))
 
 
-def global_theme():
+def global_theme(home_only):
     """One entry in System Settings that chooses all the rest. What it names has to be installed."""
     base = 'plasma/look-and-feel/moonlight'
     write(f'{base}/metadata.json', json.dumps({'KPackageStructure': 'Plasma/LookAndFeel', 'KPlugin': {
@@ -180,10 +180,7 @@ def global_theme():
         'X-Plasma-APIVersion': '2'}, indent=4) + '\n')
     # Plasma 6.6 looks for the fonts' names in each other's groups before it takes them from
     # the right ones, so they are in both.
-    write(f'{base}/contents/defaults', """[kdeglobals][KDE]
-widgetStyle=Moonlight
-
-[kdeglobals][General]
+    defaults = """[kdeglobals][General]
 ColorScheme=Moonlight
 font=IBM Plex Sans,10
 menuFont=IBM Plex Sans,10
@@ -205,17 +202,24 @@ cursorTheme=moonlight_cursors
 [plasmarc][Theme]
 name=moonlight
 
-[kwinrc][org.kde.kdecoration2]
-library=moonlight
-theme=Moonlight
-
 [ksplashrc][KSplash]
 Theme=moonlight
 
 [Wallpaper]
 Image=MoonlightAthens
-""")
-    write(f'{base}/contents/layouts/defaults', """[kwinrc][org.kde.kdecoration2]
+"""
+    if not home_only:
+        defaults += """
+[kdeglobals][KDE]
+widgetStyle=Moonlight
+
+[kwinrc][org.kde.kdecoration2]
+library=moonlight
+theme=Moonlight
+"""
+    write(f'{base}/contents/defaults', defaults)
+    if not home_only:
+        write(f'{base}/contents/layouts/defaults', """[kwinrc][org.kde.kdecoration2]
 ButtonsOnLeft=
 ButtonsOnRight=HIAX
 """)
@@ -316,7 +320,7 @@ NASA has not endorsed this theme.
 
 shutil.rmtree(OUT, ignore_errors=True)
 scheme = colour_scheme()
-konsole(); wallpaper(); live_wallpaper(); icons.generate(write); cursor_theme(); global_theme(); splash()
+konsole(); wallpaper(); live_wallpaper(); icons.generate(write); cursor_theme(); global_theme('--home' in sys.argv); splash()
 for where, bg in plasma_style.grounds().items():
     readable(where, p.INK, bg)
     readable(where + ', dim text', p.INK_DIM, bg)

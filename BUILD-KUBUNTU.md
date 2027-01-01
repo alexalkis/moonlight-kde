@@ -1,94 +1,66 @@
-# Moonlight on Kubuntu 26.10
+# Build Moonlight on Kubuntu
 
-This directory builds a Plasma theme, a KWin decoration, a Qt Widgets style and a Qt Quick paper plugin. The runnable targets are the gallery and motion tests. There is no standalone Moonlight application.
+The build produces a Plasma theme, a KWin decoration, a Qt Widgets style and a Qt Quick paper plugin. The clean build and full test suite have run on Kubuntu 26.04 amd64. An earlier build was also tested on Kubuntu 26.10 in VirtualBox.
 
-## Build and test without installing
+## Start from a checkout
 
-Tested on amd64 Kubuntu 26.10 (Stonking) in VirtualBox, monorepo revision
-`7ebf12fe56bdbff5910883fbc96bd84258fdf909`. Keep the complete checkout including the images and compiled shaders. From the monorepo root, as the normal desktop user, run
+Run these commands as your desktop user. If you already have the repository, start in its root directory and skip the first two commands.
 
 ```bash
-cd linux/moonlight
+git clone https://github.com/alexalkis/moonlight-kde.git
+cd moonlight-kde
 ./install-deps-kubuntu.sh
 ./build-kubuntu.sh --clean
 ```
 
-The installer uses sudo and the configured Ubuntu archives (including universe). It skips installed packages to preserve APT marks. When anything is missing it runs `sudo apt-get update` and `sudo apt-get install -y --no-install-recommends --no-remove` with only the missing names. It does not pin versions. The original VM inventory and logs are kept locally in `dependency-report.txt` and are optional.
+Only the dependency script uses sudo. It checks installed packages and runs APT with the missing names. Enable the Ubuntu universe repository if APT cannot find the KDE packages. The build leaves your desktop settings and installed themes alone.
 
-The build runs without sudo. Omit `--clean` to reuse caches. Clean mode deletes build/kubuntu, build/cursors, build/wallpaper, dist/share and mockup/wallpaper.{jpg,png} before generating them again. Even an incremental build replaces dist/share. No theme files are installed or activated.
+For a faster rebuild, run `./build-kubuntu.sh`. Use `JOBS=1 ./build-kubuntu.sh` to reduce compiler memory use. Every build replaces `dist/share`. Clean mode also removes `build/kubuntu`, `build/cursors`, `build/wallpaper` and the generated `mockup/wallpaper.png` and `mockup/wallpaper.jpg` before rebuilding.
 
 ## Dependencies
 
-The eight additional APT requests on this image were
+- Python 3, NumPy, Pillow, tzdata and rsvg-convert generate the assets.
+- CMake, Make and G++ build the C++20 plugins. The KDE development packages supply KDecoration3, KStyle, KWindowSystem and KColorScheme. Qt 6 Base, Qt Declarative, KF6 CoreAddons and KF6 Config development files are also needed. On Kubuntu these normally come with the KDE packages.
+- IBM Plex Sans and Mono give the intended appearance. Install `fonts-ibm-plex` if missing.
 
-- `python3-numpy librsvg2-bin` for image generation and rsvg-convert for cursors.
-- `cmake make g++` for CMake's Makefiles and C++20.
-- `libkdecorations3-dev libkf6style-dev libkf6windowsystem-dev` for the KDE plugins.
+Keep the images and compiled shaders from the checkout. Only shader authors need `qt6-shader-baker` for `python3 build.py --shader`. SciPy is only needed to regenerate the Milky Way image with `wallpaper/make_milky.py`.
 
-Python 3, python3-pil (Pillow), tzdata (including zone.tab and iso3166.tab) and fonts-ibm-plex were present. The dependency script checks Python, Pillow and tzdata too. The fonts match the intended appearance. Qt 6 Base and Declarative development files, KF6 CoreAddons, ColorScheme and Config arrive through APT dependencies on this release. Declarative enables quickpaper, which CMake otherwise silently skips. The eight requests reflect the packages missing on this particular desktop image.
+## Check the build
 
-No PPA, pip, external source archive or system upgrade is needed. The checked-in .qsb shaders avoid qt6-shader-baker. SciPy is for regenerating the supplied Milky Way image with wallpaper/make_milky.py, outside the normal build.
-
-## Build and verification
-
-The script sets PATH to /usr/bin:/bin for Ubuntu's Python and toolchain. The build commands from this directory are
-
-```bash
-out="$PWD/build/kubuntu"
-python3 build.py
-cmake -S decoration -B "$out/decoration" -DCMAKE_BUILD_TYPE=Release
-cmake --build "$out/decoration" --parallel "${JOBS:-2}"
-cmake -S style -B "$out/style" -DCMAKE_BUILD_TYPE=Release -DGALLERY=ON
-cmake --build "$out/style" --parallel "${JOBS:-2}"
-```
-
-Use `JOBS=1 ./build-kubuntu.sh` to reduce compiler memory use. Generated Plasma assets are in dist/share. Under build/kubuntu expect
+Plasma assets go in `dist/share`. The build script loads each plugin under `build/kubuntu` and checks its Qt entry point.
 
 - `decoration/plugins/org.kde.kdecoration3/moonlight.so`
 - `style/plugins/styles/moonlightstyle.so`
 - `style/plugins/moonlight/quickpaper.so`
-- `style/gallery`, `style/motion` and `widgets.png`
 
-The script loads each shared library and checks for the Qt entry point `qt_plugin_instance`, runs motion (which selects offscreen Qt and temporary settings internally), then renders the gallery with process-local settings. To repeat the executable checks independently, run
+It also runs the motion tests and renders two galleries offscreen in a temporary home. Open `build/kubuntu/widgets.png` to inspect the generated Moonlight colour scheme and `build/kubuntu/widgets-light.png` for the light fallback. The checks allow small variations in fonts and animation while looking for navy surfaces, amber controls and light text in the dark render.
 
-```bash
-out="$PWD/build/kubuntu"
-"$out/style/motion"
-mkdir -p "$out/gallery-home"
-timeout 30s env -i PATH=/usr/bin:/bin HOME="$out/gallery-home" LANG=C.UTF-8 \
-    QT_PLUGIN_PATH="$out/style/plugins" QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=moonlight \
-    "$out/style/gallery" widgets "$out/widgets.png"
-```
-
-Look for `Motion checks passed` and `Moonlight::Style`. The build script checks the reported style and decodes the PNG with Pillow to reject blank output. For interactive use in a graphical desktop session, run
+To repeat just these checks from the repository root, run
 
 ```bash
-QT_PLUGIN_PATH="$PWD/build/kubuntu/style/plugins" QT_STYLE_OVERRIDE=moonlight \
-    build/kubuntu/style/gallery live
+build/kubuntu/style/motion
+python3 style/test/check_gallery.py build/kubuntu
 ```
 
-## Every test
+To interact with the widgets in a desktop session, run
 
-`./test.sh` builds into build/test and runs these checks and the wallpaper's tests together. It also needs `nodejs`, `python3-astropy`, `qt6-declarative-dev-tools` and `kwin-wayland`, which `install-deps-kubuntu.sh` does not install.
+```bash
+XDG_DATA_HOME="$PWD/dist/share" QT_PLUGIN_PATH="$PWD/build/kubuntu/style/plugins" \
+    QT_STYLE_OVERRIDE=moonlight build/kubuntu/style/gallery live \
+    --scheme "$PWD/dist/share/color-schemes/Moonlight.colors"
+```
+
+## Run the full suite
+
+The full suite also tests the sky calculations, weather and wallpaper. Install the extra test dependencies once, then run the suite from the repository root.
+
+```bash
+sudo apt install nodejs python3-astropy qt6-declarative-dev-tools kwin-wayland dbus-daemon
+./test.sh
+```
+
+The suite builds into `build/test`, regenerates `dist/share` and writes logs under `build/test/logs`. The QML tests start virtual KWin sessions and need permission to create local D-Bus and Wayland sockets.
 
 ## Preview or install
 
-From a Plasma Wayland desktop, run `./try.sh` for a nested preview with separate Plasma settings. It still has access to your files.
-
-To install Moonlight, run `./install.sh` as your desktop user. You can go straight to this step if you only want to use the theme. The installer checks its own dependencies, including IBM Plex fonts, and rebuilds in `build/decoration` and `build/style`. It uses sudo for missing packages and the three system Qt plugins. It installs the theme assets under `~/.local/share` by default.
-
-In **System Settings → Colours & Themes → Global Theme**, choose **Moonlight**.
-Leave **Desktop and window layout** unchecked to keep your panels and widgets.
-In that case, right-click the desktop and choose **Desktop and Wallpaper → Wallpaper type → Moonlight** for the animated sky.
-
-To remove Moonlight, switch back to another theme and wallpaper first, then run `./install.sh --uninstall`. Uninstalling does not restore a previous panel layout.
-
-## Kubuntu 26.10 test record
-
-The VM started with 2,177 packages. APT added 8 explicitly requested packages and 96 automatic dependencies, bringing the total to 2,281. No packages were upgraded or removed. Repeating the dependency installer skipped APT.
-
-The clean rebuild passed the motion tests. All three plugins loaded and exported the Qt entry point. The gallery reported `Moonlight::Style` both offscreen and over forwarded X11. The offscreen image measured 1080 × 760.
-
-A subsequent desktop test confirmed installation, theme activation and live wallpaper playback. “Play the Night” ran at roughly 3 FPS in VirtualBox without Guest Additions. The desktop session type and hardware acceleration were not confirmed.
-
-The offscreen gallery runs with a private home directory and a clean environment. In a restricted shell, inheriting the desktop session settings caused a timeout even with the offscreen platform selected. The Qt warning about `propagateSizeHints` was harmless in this test.
+On Plasma Wayland, `./try.sh` opens a nested desktop with separate settings. It still has access to your files. See the [installation instructions](README.md#install) for the full and home-only options and how to keep your panels and widgets.

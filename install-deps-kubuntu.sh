@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
 # On Kubuntu 26.10 libkf6style-dev pulls in Qt Base, Declarative and KF6 CoreAddons.
-packages=(cmake make g++ libkf6style-dev libkf6windowsystem-dev libkdecorations3-dev
+packages=(cmake make g++ libkf6style-dev libkf6windowsystem-dev libkdecorations3-dev libkf6colorscheme-dev
           python3 python3-numpy python3-pil librsvg2-bin tzdata)
 missing=()
 for package in "${packages[@]}"; do

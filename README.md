@@ -30,7 +30,8 @@ distributions have not been tried.
 
 Run it as yourself. On Debian and Ubuntu it offers to install the packages that are missing. It asks for your
 password for those and for three files, the window frames and the application style; the rest goes in
-`~/.local/share`. `./install.sh --home` leaves those three out and needs no root.
+`~/.local/share`. `./install.sh --home` needs no root. It skips those three files and
+omits the application style, window decoration and title-bar button layout from the Global Theme defaults.
 
 Nothing is switched on yet. In System Settings, under Colours & Themes, choose the Global Theme **Moonlight**.
 "Desktop and window layout" also brings the live wallpaper, but **it replaces your panels and widgets**. To keep them, leave it

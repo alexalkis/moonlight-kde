@@ -63,14 +63,6 @@ for f in sys.argv[1:]:
     print('loaded', f)
 PYTHON
 }
-gallery() { # every control is drawn, by our style, and there is something to see
-    rm -f "$out/widgets.png"; mkdir -p "$run/gallery"
-    env -i PATH=/usr/bin:/bin HOME="$run/gallery" LANG=C.UTF-8 QT_PLUGIN_PATH="$out/style/plugins" \
-        QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=moonlight "$out/style/gallery" widgets "$out/widgets.png" > "$run/gallery/said"
-    cat "$run/gallery/said"
-    grep -qFx Moonlight::Style "$run/gallery/said" &&
-        python3 -c 'import sys; from PIL import Image; sys.exit(Image.open(sys.argv[1]).convert("RGB").getcolors(32) is not None)' "$out/widgets.png"
-}
 qml() {     # NAME: on the graphics card, in a KWin of its own without a screen
     local home=$run/$1
     mkdir -p "$home/home"; mkdir -m 700 "$home/run"
@@ -80,7 +72,7 @@ qml() {     # NAME: on the graphics card, in a KWin of its own without a screen
     # KWin's own exit code says nothing about the tests.
     cat "$home/result" && grep -qE '^Totals: [1-9][0-9]* passed, 0 failed, 0 skipped' "$home/result"
 }
-export -f build plugins gallery qml
+export -f build plugins qml
 export out run qmltest
 
 check build-theme python3 build.py
@@ -90,7 +82,7 @@ report
 [ $failed = 0 ] || { echo "It does not build, so nothing was tested."; exit 1; }
 
 check plugins bash -c plugins
-check gallery bash -c gallery
+check gallery python3 style/test/check_gallery.py "$out"
 check motion "$out/style/motion"
 for f in wallpaper/test/check_*.mjs; do check "$(basename "$f" .mjs)" node "$f"; done
 for f in wallpaper/test/check_*.py; do check "$(basename "$f" .py)" python3 "$f"; done

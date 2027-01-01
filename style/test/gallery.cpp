@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Alex Argiropoulos
 // SPDX-License-Identifier: GPL-2.0-or-later
-// gallery states|widgets OUT.png [rtl] [big]: what the current style draws, without a screen.
+// gallery states|widgets OUT.png [rtl] [big] [--scheme FILE]: what the current style draws, without a screen.
+#include "palette.h"
+#include <KColorScheme>
+#include <KSharedConfig>
 #include <algorithm>
 #include <QElapsedTimer>
 #include <QPainter>
@@ -149,6 +152,26 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     const QStringList args = app.arguments();
+    const int scheme = args.indexOf("--scheme");
+    if (scheme >= 0) {
+        const QFileInfo file(args.value(scheme + 1));
+        if (!file.isFile()) {
+            qCritical() << "Missing colour scheme" << file.filePath();
+            return 1;
+        }
+        const auto config = KSharedConfig::openConfig(file.absoluteFilePath(), KConfig::SimpleConfig);
+        auto colours = KColorScheme::createApplicationPalette(config);
+        app.style()->polish(colours);
+        app.setPalette(colours);
+        QIcon::setThemeName("moonlight");
+        // The style recognises Moonlight by its button colour and polishes the selection.
+        const auto palette = app.palette();
+        if (palette.color(QPalette::Active, QPalette::Button).rgb() != Palette::BUTTON
+            || palette.color(QPalette::Active, QPalette::HighlightedText).rgb() != Palette::LIT) {
+            qCritical() << "Moonlight palette was not applied";
+            return 1;
+        }
+    }
     QFont font("IBM Plex Sans"); font.setPointSizeF(args.contains("big") ? 16 : 10); app.setFont(font);
     if (args.contains("rtl")) app.setLayoutDirection(Qt::RightToLeft);
     QWidget *page = args.value(1) == "states" ? states() : widgets();

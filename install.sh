@@ -62,8 +62,10 @@ else
 fi
 
 # Everything is built before anything is installed.
-python3 build.py
-if [ "$1" != --home ]; then
+if [ "$1" = --home ]; then
+    python3 build.py --home --install
+else
+    python3 build.py
     mkdir -p build
     stage=$PWD/build/stage log=$PWD/build/install.log
     rm -rf "$stage"; : > "$log"
@@ -82,8 +84,8 @@ if [ "$1" != --home ]; then
     sudo install -m 644 "$(built "$frames")" "$plugins/$frames"
     sudo install -m 644 "$(built "$style")" "$plugins/$style"
     sudo install -D -m 644 "$(built "$quick")" "$plugins/$quick"
+    python3 build.py --install
 fi
-python3 build.py --install
 
 cat <<END
 
@@ -100,5 +102,5 @@ Apply Plasma Settings.
 Plasma does not remember what you had. The Global Theme page can save it as a theme of your own first.
 Konsole has its own setting: Settings, Edit Current Profile, Appearance: Moonlight.
 END
-[ "$1" != --home ] || echo "Without the window frames and the application style, those two stay Breeze or what they were."
+[ "$1" != --home ] || echo "The Global Theme leaves your window decoration and application style unspecified."
 [ "$1" = --home ] || echo "After an update, log out and in again to get the new window frames and style."

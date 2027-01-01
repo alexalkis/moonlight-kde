@@ -33,17 +33,4 @@ for plugin in ("decoration/plugins/org.kde.kdecoration3/moonlight.so",
     print("Loaded", plugin)
 PYTHON
 "$out/style/motion"
-# Keep the headless render independent of the desktop's Qt settings and session services.
-mkdir -p "$out/gallery-home"
-rm -f -- "$out/widgets.png"
-timeout 30s env -i PATH="$PATH" HOME="$out/gallery-home" LANG=C.UTF-8 \
-    QT_PLUGIN_PATH="$out/style/plugins" QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=moonlight \
-    "$out/style/gallery" widgets "$out/widgets.png" | grep -Fx 'Moonlight::Style'
-python3 - "$out/widgets.png" <<'PY'
-from PIL import Image
-import sys
-with Image.open(sys.argv[1]) as image:
-    if image.convert("RGB").getcolors(32) is not None:
-        sys.exit("Unexpectedly few gallery colors")
-    print("Rendered", image.size, sys.argv[1])
-PY
+python3 style/test/check_gallery.py "$out"
