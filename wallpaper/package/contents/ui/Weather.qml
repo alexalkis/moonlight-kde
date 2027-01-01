@@ -18,6 +18,7 @@ Item {
     property var pending: null
     property string status: ""
     property double nextFetch: 0
+    property int failures: 0            // in a row
     readonly property string station: "city_" + place.lat + "_" + place.lon
     readonly property bool available: apiKey.trim().length > 0
     property url cacheFile: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation) + "/moonlight/weather.ini"
@@ -36,6 +37,7 @@ Item {
         report = null
         before = null
         nextFetch = 0
+        failures = 0
         if (!available) return
         cache.sync()
         try {
@@ -66,8 +68,16 @@ Item {
         request.send()
     }
 
+    // refresh() has set the usual wait already. A rate limit keeps it.
+    function failed(code) {
+        status = "offline"
+        if (code === 429) return
+        nextFetch = Date.now() + Weather.retry(++failures)
+    }
+
     function accept(code, body) {
         if (code === 401 || code === 403) {
+            failures = 0
             report = null
             status = "rejected"
         } else {
@@ -76,12 +86,13 @@ Item {
                 try { result = Weather.read(JSON.parse(body), Date.now()) } catch (_) {}
             }
             if (!result) {
-                status = "offline"
+                failed(code)
                 return
             }
             before = Weather.ground(result, before)
             report = before
             status = "ok"
+            failures = 0
         }
         // Testing an unsaved key in the dialog must not clear a working cache.
         if (!automatic) return
@@ -93,7 +104,7 @@ Item {
     Timer {
         id: timeout
         interval: 15000
-        onTriggered: { feed.cancel(); feed.status = "offline" }
+        onTriggered: { feed.cancel(); feed.failed(0) }
     }
     Timer {
         interval: 30000

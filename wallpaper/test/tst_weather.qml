@@ -107,6 +107,28 @@ Item {
             compare(feed.report.depth, 0)
         }
 
+        function test_retry() {
+            feed.apiKey = "example"
+            feed.reset()
+            const usual = Date.now() + Weather.refresh
+            const minutes = () => Math.round((feed.nextFetch - Date.now()) / 60000)
+            for (const wait of [1, 2, 5, 15, 15]) {
+                feed.nextFetch = usual
+                feed.accept(0, "")
+                compare(feed.status, "offline")
+                compare(minutes(), wait)
+            }
+            for (const code of [429, 401]) {                    // asking again soon would not help
+                feed.nextFetch = usual
+                feed.accept(code, "")
+                compare(feed.nextFetch, usual)
+            }
+            feed.accept(200, JSON.stringify(sample()))
+            compare(feed.nextFetch, usual)
+            feed.accept(500, "")                                // and it starts over
+            compare(minutes(), 1)
+        }
+
         function test_fallback() {
             feed.apiKey = " "
             feed.refresh()

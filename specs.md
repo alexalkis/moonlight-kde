@@ -432,7 +432,8 @@ and 81 constellation figures.
   three seconds, for which the sky is drawn once. It used to be a minute, in steps of two seconds, and they could be seen.
   In the first three seconds in view they are there at once, as nobody saw what was before.
   A rejected key or an observation reaching three hours old triggers a fade back to
-  manual settings. A failed request uses the last observation for that city until then. Observations
+  manual settings. A failed request uses the last observation for that city until then,
+  and is tried again after 1, 2 and 5 minutes, then every 15; a rejected key or a rate limit waits the usual 15. Observations
   are cached without keys under `$XDG_CACHE_HOME/moonlight/weather.ini` (normally
   `~/.cache/moonlight/weather.ini`). No KDE weather service is required.
 - **Without a graphics card** it shows the mock-up's picture, standing still.

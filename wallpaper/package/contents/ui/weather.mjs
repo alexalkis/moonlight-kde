@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The clock here is wall time, even when the stars are set to a fixed hour.
 export const refresh = 15 * 60000
+// After a request that failed, as when the network is not up yet: 1, 2 and 5 minutes, then the usual wait.
+export function retry(failures) { return failures > 3 ? refresh : [1, 2, 5][failures - 1] * 60000 }
 export const lifetime = 3 * 3600000
 const clamp = x => Math.max(0, Math.min(1, x))
 
