@@ -1,0 +1,64 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  moonlight:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install build and test dependencies
+        run: |
+          ./install-deps-kubuntu.sh
+          sudo apt-get install -y --no-install-recommends \
+            qt6-declarative-dev libkf6coreaddons-dev \
+            fonts-ibm-plex python3-astropy dbus-daemon kwin-wayland \
+            libgl1-mesa-dri libegl-mesa0 qt6-wayland qt6-declarative-dev-tools \
+            qml6-module-qtcore qml6-module-qtquick qml6-module-qtquick-window \
+            qml6-module-qtqml-workerscript qml6-module-qttest
+
+      - name: Build and run all tests
+        # Use the system Python with APT packages and the runner's Node.js.
+        run: |
+          export PATH="/usr/bin:/bin:$PATH"
+          ./test.sh
+
+      - name: Check home-only installation
+        run: |
+          export PATH="/usr/bin:/bin:$PATH"
+          export HOME="$(mktemp -d)"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          ./install.sh --home
+          diff -qr --no-dereference dist/share "$XDG_DATA_HOME"
+          theme="$XDG_DATA_HOME/plasma/look-and-feel/moonlight/contents"
+          grep -Fx 'ColorScheme=Moonlight' "$theme/defaults"
+          if grep -Eq '^(widgetStyle|library)=' "$theme/defaults"; then
+            echo "Home-only theme selects a system plugin" >&2
+            exit 1
+          fi
+          test ! -e "$theme/layouts/defaults"
+          test -s "$XDG_DATA_HOME/plasma/wallpapers/moonlight.sky/contents/ui/main.qml"
+
+      - name: Save logs and widget galleries
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: moonlight-test-results
+          retention-days: 7
+          path: |
+            build/test/logs/
+            build/test/widgets*.png
