@@ -226,6 +226,44 @@ Item {
             }
         }
 
+        function test_meteorClouds() {
+            // Freeze the head at (480.5, 100.5) and subtract the same sky without it.
+            function sample(cover) {
+                sky.flight = 1
+                sky.observation = {cover, haze: 0, speed: 0, direction: 0, rain: 0, snow: 0, storm: false}
+                verify(waitForRendering(sky))
+                const before = grabImage(sky)
+                sky.flight = .34
+                verify(waitForRendering(sky))
+                const after = grabImage(sky)
+                function light(x, y) {
+                    const px = Math.floor(x * sky.pixels), py = Math.floor(y * sky.pixels)
+                    return after.blue(px, py) - before.blue(px, py)
+                }
+                return {head: light(480.5, 100.5), glow: light(480.5, 104.5),
+                        trail: light(450.5, 100.5), hidden: before.equals(after)}
+            }
+            try {
+                sky.liveWeather = true
+                sky.moving = false
+                sky.track = Qt.vector4d(1522, 402, 800, 0)
+                const clear = sample(0), cloud = sample(.75), dense = sample(1)
+                verify(clear.head > 150 && clear.trail > 30)
+                verify(cloud.head > 5 && cloud.head < clear.head / 2)
+                // More of the remaining light lies away from the centre of the streak.
+                verify(cloud.glow / cloud.head > clear.glow / clear.head + .1)
+                verify(cloud.trail < clear.trail / 4)
+                verify(dense.hidden)
+            } finally {
+                sky.flight = 1
+                sky.track = Qt.vector4d(0, 0, 0, 0)
+                sky.liveWeather = false
+                sky.observation = null
+                sky.moving = true
+                waitForRendering(sky)
+            }
+        }
+
         function test_nothingShinesThroughFarClouds() {
             // Low clouds go into the haze, but what is beyond them must not come through.
             const originalTime = sky.now, originalMilky = sky.milkyWay, originalLooking = sky.looking

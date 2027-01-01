@@ -258,24 +258,39 @@ vec3 streak(vec2 m) {
     float x = dot(delta, axis), y = dot(delta, vec2(-axis.y, axis.x));
     float path = length(meteor.zw);
     if (abs(y) > 60.0 || x < -55.0 || x > path + 55.0) return vec3(0.0);
+    // Sample only along the path. The sky's cloud pass still dims the result.
+    float obscured = clouds > 0.0 ? 1.0 - transmission(m) : 0.0;
+    if (obscured >= .85) return vec3(0.0);
     float t = flight / .68;
     float since = t - x / path;
     float width = max(.95, .63 / unit);
     float light = smoothstep(0.0, .20, t) * (1.0 - smoothstep(.71, 1.0, t));
-    float d = length(vec2(since * path, y)) / width;
+    vec2 offset = vec2(since * path, y);
+    float d = length(offset) / width;
     float head = light * (2.1 * exp(-.16 * d*d) + .42 * exp(-.012 * d*d));
     float trail = smoothstep(0.0, .32, x / path) * (1.0 - smoothstep(.70, 1.0, x / path))
                 * smoothstep(-.008, 0.0, since) * exp(-5.4 * max(since, 0.0))
                 * (1.0 - smoothstep(1.0, 1.47, t));
     float w = y / width;
-    trail *= .88 + .12 * sin(x * .17 + sin(x * .05));
-    vec3 shine = cold.rgb * (trail * (.82 * exp(-.52 * w*w) + .14 * exp(-.025 * w*w))) + vec3(head);
+    float fine = trail * (.88 + .12 * sin(x * .17 + sin(x * .05)));
+    vec3 shine = cold.rgb * (fine * (.82 * exp(-.52 * w*w) + .14 * exp(-.025 * w*w))) + vec3(head);
     if (fragment > .5 && t > .48) {
         float lag = t - .48;
         vec2 apart = vec2((since - lag * .26) * path, y - 38.0 * lag) / width;
         shine += cold.rgb * .92 * exp(-.22 * dot(apart, apart)) * (1.0 - smoothstep(.60, .92, t));
     }
-    return shine;
+    if (obscured <= 0.0) return shine;
+
+    // The bright core and its fragment lose definition first. Leave a moving
+    // patch of light, with a much fainter wash along the trail.
+    float blur = smoothstep(0.0, .60, obscured);
+    float radius = mix(7.0, clamp(9.5 * width, 17.0, 24.0), blur);
+    float spread = 1.0 / (radius * radius);
+    float patchLight = .32 * light * exp(-dot(offset, offset) * spread);
+    float wake = .065 * trail * exp(-y*y * spread);
+    vec3 diffuseLight = vec3(patchLight) + cold.rgb * wake;
+    return mix(shine * (1.0 - obscured), diffuseLight, blur)
+         * (1.0 - smoothstep(.55, .85, obscured));
 }
 
 // The city: its lamps, its windows and its cars, one above the other in the picture. Every window

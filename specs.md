@@ -362,7 +362,8 @@ and 81 constellation figures.
   times. The picture is loaded only on the nights that need it: about 30 ms once, and some 15 MB of the card's memory
   at 3840x2160. The drawing costs at most 1 to 2 ms more on an RTX 3080, too little to measure well.
 - **Shooting stars** are on by default in real time. A streak lasts 0.9 to 1.5 seconds and sometimes
-  sheds a fragment. Normally there is one every 8 to 20 minutes of visible sky. Within two days
+  sheds a fragment. Thin cloud softens it. Behind thicker cloud only a moving glow is left,
+  and dense cloud hides it altogether. Normally there is one every 8 to 20 minutes of visible sky. Within two days
   of August 13 and December 14 the rate quadruples while the corresponding Perseid or Geminid
   radiant is above the horizon. The dates and directions are approximate, from the
   [IMO calendar](https://www.imo.net/files/meteor-shower/cal2026.pdf#page=25). Individual
