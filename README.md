@@ -49,7 +49,7 @@ Konsole colour scheme are separate choices.
 | --- | --- |
 | KDE Plasma | Requires 6.3 or later. Tested on Plasma 6.6 with Wayland. |
 | Kubuntu | Built and tested on 26.04 amd64. An earlier build also ran on 26.10 in VirtualBox. |
-| X11 and other distributions | Untested. Reports from Fedora KDE and Arch users are especially welcome. |
+| X11 and other distributions | Untested. |
 | HDR | If your monitor switches to HDR at login, you may miss the splash screen. See the [HDR notes](specs.md). |
 | Software rendering | The wallpaper falls back to a still image. |
 
@@ -104,6 +104,27 @@ those packages and three system-wide plugins. The remaining files go in `~/.loca
 
 To build the equivalent of the prebuilt theme from source, run `./install.sh --home` instead.
 This requires the build dependencies but no administrator privileges.
+
+#### Building on other distributions
+
+Outside Debian and Ubuntu, install the equivalent packages before running `./install.sh`.
+Use the names in the left column to search your distribution's package manager. For Qt and KDE,
+look for packages that include the development headers and CMake files.
+
+The table lists the packages the installer requests directly on Kubuntu 26.04.
+APT may install additional dependencies. The installer reads its package lists from
+[`dependencies.sh`](dependencies.sh).
+
+| Dependency | Kubuntu 26.04 packages |
+| --- | --- |
+| C++20 compiler and build tools | `g++`, `cmake`, `make` |
+| Qt 6 Widgets and Qt Quick | `qt6-base-dev`, `qt6-declarative-dev` |
+| KDE Frameworks 6 | `libkf6coreaddons-dev`, `libkf6style-dev`, `libkf6windowsystem-dev`, `libkf6colorscheme-dev`, `libkf6config-dev` |
+| KWin window decorations (KDecoration3) | `libkdecorations3-dev` |
+| Python 3, NumPy and Pillow | `python3`, `python3-numpy`, `python3-pil` |
+| SVG rendering (`rsvg-convert`) | `librsvg2-bin` |
+| Time zone database | `tzdata` |
+| IBM Plex Sans and Mono | `fonts-ibm-plex` |
 
 ### Preview on Wayland
 
