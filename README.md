@@ -4,7 +4,7 @@ A dark theme for KDE Plasma 6: a moonlit night over Athens, soft paper, and lamp
 alive. The moon at the upper right is the only light, so every edge is brightest at its top right corner.
 Amber means one thing: this is chosen, or it is running.
 
-![The desktop](previews/fullscreenpreview.jpg)
+![An empty Plasma desktop with a crescent moon above the Acropolis and a floating panel](previews/desktop.jpg)
 
 *A real desktop, under the sky of 1 January 2027.*
 
@@ -19,12 +19,24 @@ Amber means one thing: this is chosen, or it is running.
 
 One Global Theme chooses nearly all of it. Konsole has its own setting.
 
+![Dolphin, KCalc and System Settings with Moonlight selected as the Global Theme](previews/applications.jpg)
+
+## The living sky
+
+![Stars and clouds cross the sky above Athens as lights go out in the city](previews/living-sky.webp)
+
+*Looking south from Athens. Twelve hours in eight seconds, from New Year's Eve into 1 January 2027.*
+
+With the live wallpaper selected, right-click the desktop and choose **Play the Night** to watch a full day of sky in 30 seconds.
+
 ## Install
 
 It needs Plasma 6.3 or later. It has been used on Kubuntu with Plasma 6.6, on Wayland. X11 and other
 distributions have not been tried.
 
 ```bash
+git clone https://github.com/alexalkis/moonlight-kde.git
+cd moonlight-kde
 ./install.sh
 ```
 
