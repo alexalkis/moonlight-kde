@@ -32,8 +32,11 @@ Item {
         name: "Show"
         when: windowShown
         function init() { show.stop(); dissolve.drop(); over.clear(); wait(50) }
+        function cleanup() { sky.visible = true; sky.moving = true }
 
         function test_play() {
+            // Count clock updates independently of how fast a software GPU draws the sky.
+            sky.visible = false
             show.start("night", { from: stage.then, to: stage.then + 86400000, seconds: 4 })
             let last = show.now, seen = 0
             compare(last, stage.then)
@@ -43,9 +46,12 @@ Item {
                 if (show.now > last) ++seen
                 last = show.now
             }
-            verify(seen > 60)
+            verify(seen > 60, seen + " clock updates in four seconds")
             compare(show.now, stage.then + 86400000)
             verify(show.on)                     // it waits there to be taken away
+            sky.visible = true
+            verify(waitForRendering(sky))
+            compare(sky.now, show.now)
             show.stop()
             compare(sky.now, stage.then)
             compare(show.now, stage.then + 86400000)    // the clock under the moon fades out with this
@@ -99,6 +105,7 @@ Item {
         }
         // The clouds change by one smooth fade: each frame a little nearer, and no steps.
         function test_newWeather() {
+            sky.moving = false     // A passing raindrop must not change a sampled pixel during the fade.
             const spot = image => { let sum = 0; for (let x = 20; x < 620; x += 40) for (let y = 20; y < 150; y += 26) sum += image.blue(x, y); return sum / 75 }
             wait(100)
             const before = spot(grabImage(stage))
