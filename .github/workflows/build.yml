@@ -152,7 +152,7 @@ jobs:
         run: |
           sha256sum --check SHA256SUMS
           tag="$GITHUB_REF_NAME"
-          commit=$(gh api "repos/$GH_REPO/commits/tags/$tag" --jq .sha)
+          commit=$(gh api "repos/$GH_REPO/commits/refs/tags/$tag" --jq .sha)
           if [[ "$commit" != "$GITHUB_SHA" ]]; then
             echo "::error::The tag no longer points to the tested commit."
             exit 1
