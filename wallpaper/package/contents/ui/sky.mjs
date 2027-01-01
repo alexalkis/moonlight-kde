@@ -130,6 +130,25 @@ export function moonPlace(ms, lat, lon) {
     return { height: near + air, azimuth: wrap(atan2(east, north) / RAD) };
 }
 
+// Only everyday skies follow the local horizon. As the disc rises, slide the
+// shadow in from first contact over one lunar diameter. Recompute the light
+// from that same shadow so the land, moon and stars change together.
+export function localEclipse(ms, lat, lon) {
+    const e = lunarEclipse(ms);
+    if (e.x === 99) return e;
+    const height = moonPlace(ms, lat, lon).height;
+    if (height >= 0.27) return e;
+    if (height <= -0.27) return { umbra: e.umbra, penumbra: e.penumbra, x: 99, y: 99, dim: 0, blood: 0 };
+    const t = (height + 0.27) / 0.54;
+    const distance = Math.hypot(e.x, e.y);
+    const edge = e.penumbra + 1.05;
+    const sep = edge + (distance - edge) * t * t * (3 - 2 * t);
+    const angle = Math.atan2(e.y, e.x);
+    const blood = discOverlap(sep, e.umbra);
+    return { umbra: e.umbra, penumbra: e.penumbra, x: sep * Math.cos(angle), y: sep * Math.sin(angle), blood,
+             dim: 0.2 * discOverlap(sep, e.penumbra) + 0.8 * blood };
+}
+
 // The next total eclipse of the moon that a place sees at its deepest, with some time around
 // it, to play.
 export function nextEclipse(now, lat, lon) {

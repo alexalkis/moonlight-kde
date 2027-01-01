@@ -5,6 +5,7 @@ __pycache__/
 # Painted by mockup/wallpaper.py, which build.py runs when they are missing
 /mockup/wallpaper.png
 /mockup/wallpaper.jpg
+/mockup/lock.png
 
 # Written by mockup/build_mockup.py; the pictures of it are committed
 /mockup/project/

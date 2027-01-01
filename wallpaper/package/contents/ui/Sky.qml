@@ -62,7 +62,7 @@ Item {
     readonly property var life: City.life(now, clockAhead)
     readonly property real age: Astro.moonAge(now)
     readonly property real illumination: Astro.moonLit(age)
-    readonly property var eclipse: Astro.lunarEclipse(now)
+    readonly property var eclipse: show ? Astro.lunarEclipse(now) : Astro.localEclipse(now, latitude, longitude)
 
     readonly property real effectiveMilkyWay: milkyWayStrength(illumination, eclipse.blood)
 

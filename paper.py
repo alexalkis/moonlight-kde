@@ -11,8 +11,8 @@ from PIL import Image
 import palette as p
 
 N = 1024
-SOFT = .40      # every paper surface but menus
-MENU = .22      # small, and full of text
+SOFT = .35      # every paper surface but menus
+MENU = .20      # small, and full of text
 
 
 @functools.cache

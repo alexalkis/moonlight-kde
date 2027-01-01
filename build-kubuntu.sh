@@ -6,7 +6,7 @@ cd -- "$(dirname -- "$(realpath -- "$0")")"
 case "${1-}" in
     --clean)
         rm -rf -- build/kubuntu build/cursors build/wallpaper dist/share
-        rm -f -- mockup/wallpaper.png mockup/wallpaper.jpg
+        rm -f -- mockup/wallpaper.png mockup/wallpaper.jpg mockup/lock.png
         ;;
     '') ;;
     *) echo "Usage: $0 [--clean]" >&2; exit 2 ;;

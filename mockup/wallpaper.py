@@ -231,3 +231,9 @@ img += rng.normal(0, .0045, img.shape[:2])[..., None]
 out = Image.fromarray((img.clip(0, 1)*255+.5).astype(np.uint8))
 out.save(os.path.join(HERE, 'wallpaper.png'))
 out.save(os.path.join(HERE, 'wallpaper.jpg'), quality=90, subsampling=0)
+
+# The lock screen leaves the moon and the Acropolis in the light. Keep the centre
+# quiet for Plasma's clock, account picture and unlock prompt.
+shade = np.exp(-((xx / W - .5) / .265)**2 - ((yy / H - .4) / .6)**2)
+night = img * (1 - .52 * shade[..., None]) + shade[..., None] * hexc('06071a') * .52
+Image.fromarray((night.clip(0, 1)*255+.5).astype(np.uint8)).save(os.path.join(HERE, 'lock.png'))

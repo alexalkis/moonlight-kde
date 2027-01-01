@@ -58,6 +58,34 @@ Item {
             }
         }
 
+        function test_localEclipse() {
+            const original = sky.now
+            try {
+                // In Athens the Moon rises partly eclipsed and sets in totality.
+                sky.now = Date.UTC(2028, 6, 6, 17, 48)
+                compare(sky.eclipse.dim, 0)
+                compare(sky.eclipse.x, 99)
+                sky.show = "eclipse"
+                verify(sky.eclipse.blood > 0.2)
+                sky.show = ""
+                sky.now += 4 * 60000
+                verify(sky.eclipse.blood > 0 && sky.eclipse.blood < 0.2)
+                sky.now += 60000
+                verify(sky.eclipse.blood > 0.2)
+                sky.now = Date.UTC(2029, 5, 26, 3, 4)
+                compare(sky.eclipse.blood, 1)
+                sky.now += 2 * 60000
+                verify(sky.eclipse.blood > 0 && sky.eclipse.blood < 1)
+                sky.now += 3 * 60000
+                compare(sky.eclipse.dim, 0)
+                sky.show = "night"
+                compare(sky.eclipse.blood, 1)
+            } finally {
+                sky.show = ""
+                sky.now = original
+            }
+        }
+
         function test_candlelight() {
             sky.candlelight = true
             sky.now += 10000

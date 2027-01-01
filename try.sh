@@ -9,6 +9,16 @@
 set -e
 cd "$(dirname "$(readlink -f "$0")")"
 
+try=$PWD/build/try
+if [[ $1 == --session || $1 == --desktop ]]; then
+    # These entry points may reset the layout or start a shell. Only the nested
+    # session below may use them, never the caller's desktop.
+    [[ $XDG_CONFIG_HOME == "$try/config" && $XDG_DATA_HOME == "$try/data" &&
+       $XDG_RUNTIME_DIR == "$try/run" && -n $DBUS_SESSION_BUS_ADDRESS &&
+       $DBUS_SESSION_BUS_ADDRESS != "$HOST_BUS" ]] || {
+        echo "$0: internal option outside the preview session" >&2; exit 2; }
+fi
+
 if [ "$1" = --session ]; then            # inside the new D-Bus session
     QT_QPA_PLATFORM=offscreen plasma-apply-lookandfeel --apply moonlight --resetLayout
     exec kwin_wayland --wayland-display "$HOST_DISPLAY" --socket wayland-moonlight \
@@ -42,7 +52,7 @@ case $WAYLAND_DISPLAY in
     *)  export HOST_DISPLAY=$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ;;
 esac
 
-try=$PWD/build/try
+export HOST_BUS=$DBUS_SESSION_BUS_ADDRESS
 exec 9>"$PWD/.try.lock"
 flock -n 9 || { echo "$0: already running" >&2; exit 1; }
 rm -rf "$try"

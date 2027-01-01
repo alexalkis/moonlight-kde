@@ -42,8 +42,8 @@ tint, and the current one its edge, but the name is not lit (§6, step 4).
 
 **Surfaces are soft paper.** Title bars, toolbars, sidebars, dialogs, menus and the panel are dark
 paper, and the moon lights its bumps from the upper right. Whatever you read or press is smooth: file
-lists, editors, the terminal, fields and buttons. The paper is at 40% strength on windows and
-the panel. Menus, popups and tooltips use 22% because they are small and full of text.
+lists, editors, the terminal, fields and buttons. The paper is at 35% strength on windows and
+the panel. Menus, popups and tooltips use 20% because they are small and full of text.
 If you notice the paper before the words, it is too strong.
 
 **The panel** floats at the bottom and runs the full width. The clock and the tray stay in the
@@ -67,7 +67,7 @@ as its Latin.
 | `LINE` | `#333a64` | separators, and edges away from the light |
 | `MOON` | `#b4c2fb` | an edge the light falls on |
 | `INK` | `#e8ebfb` | text |
-| `INK_DIM` | `#a6b0d6` | text that can wait |
+| `INK_DIM` | `#b0bade` | text that can wait |
 | `LAMP` | `#ffbe6b` | the accent (§2) |
 | `ON_LAMP` | `#2b1a0a` | text on amber |
 
@@ -553,15 +553,18 @@ copyright in the United States; NASA asks to be named and not to seem to endorse
 `wallpaper/package/contents/credits.txt`, and `build.py` writes shorter ones for the splash and the still wallpaper. NASA's newer star map of 2020 is not used, because
 its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 IGO).
 
+**Lock screen.** Moonlight: Lock Screen is an optional still background. The same renderer paints
+Athens with a darker centre for Plasma's clock and unlock controls. Selecting a Global Theme
+leaves the lock screen choice alone.
+
+**Local eclipses.** In everyday use the shadow appears only while the real Moon is above the
+selected place's horizon. As the disc rises or sets, the shadow moves between first contact
+and its true position over one lunar diameter. The light on the land and the Milky Way
+follow the visible shadow. Shows keep the entire eclipse and give the local rise and set times.
+
 ## 7. Not decided
 
-- **Lock screen.** Not drawn yet.
 - **The horizon** may be too purple. It could go bluer and colder.
-- **TODO: the everyday eclipse should follow the real moon.** Outside a show the picture turns copper in every eclipse
-  of the moon, also while the moon is below the horizon of the chosen place. `moonPlace()` in `sky.mjs` knows
-  when that is (its height is under -0.27); to decide is what the picture does then, and how it changes over at moonrise
-  or moonset. Shows stay as they are, as they say in words where the moon is. Over Athens it first matters
-  on 6 July 2028, for the first 40 minutes of a partial eclipse, and then on 26 June 2029, when the moon sets eclipsed.
 - **The name.** Moonlight is also a well-known game-streaming program. We know, and like the name
   anyway. Search the KDE Store for it before a release.
 
@@ -569,7 +572,7 @@ its Milky Way is ESA's Gaia data, which is for non-commercial use (CC BY-NC 3.0 
 
 ```
 README.md             what it is, and how to install it
-BUILD-KUBUNTU.md      building and testing it on Kubuntu 26.10, step by step
+BUILD-KUBUNTU.md      building and testing it on Kubuntu 26.04, step by step
 LICENSE               GPL-2.0-or-later
 palette.py            every colour, and the contrast sum
 paper.py              the paper, as a tile; needs numpy and Pillow
@@ -577,6 +580,9 @@ icons.py              the folders, documents and panel icons in three size range
 cursors.py            the amber cursor theme: Plasma 6 scalable SVGs and Xcursor binaries; needs librsvg2-bin
 plasma_style.py       the Plasma style, as SVGs; build.py runs it
 build.py              writes the theme into dist/share; --install copies it to ~/.local/share
+dependencies.sh       Debian package lists for installs, development and CI
+install-home.sh       installs the ready-made home archive and removes per-user files
+package.sh            makes and verifies both portable archives
 install.sh            builds and installs all of it; --home does without root, --uninstall undoes it
 previews/             what System Settings shows of the Global Theme: a real desktop
 test.sh               builds it and runs every test below, each QML one in a KWin without a screen

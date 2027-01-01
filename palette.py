@@ -15,7 +15,7 @@ LINE    = '#333a64'
 MOON    = '#b4c2fb'  # an edge the light falls on
 
 INK     = '#e8ebfb'
-INK_DIM = '#a6b0d6'
+INK_DIM = '#b0bade'
 LAMP    = '#ffbe6b'
 ON_LAMP = '#2b1a0a'  # text on amber
 
@@ -62,7 +62,7 @@ LIT     = '#ffd9a3'  # the name of what is selected
 EMBER   = '#b87a45'  # where the light in a slider starts
 KNOB1   = '#ffffff'
 KNOB2   = '#c3cdf5'
-OFF     = '#7f89b3'  # text and marks of what cannot be used
+OFF     = '#919bc4'  # text and marks of what cannot be used
 THUMB   = '#48528a'  # scrollbars
 CAPACITY = '#7f90dc'  # how full a disk is: a fact, not something alive
 TINT    = .15        # how much of the lamp there is behind something selected

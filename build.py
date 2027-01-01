@@ -15,9 +15,9 @@ import grounds as style_grounds
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, 'dist', 'share')
-# The folders that are all ours. install.sh --uninstall has the same ones.
+# The folders that are all ours. install-home.sh has the same ones.
 OURS = ('plasma/look-and-feel/moonlight', 'plasma/desktoptheme/moonlight', 'plasma/wallpapers/moonlight.sky',
-        'wallpapers/MoonlightAthens', 'icons/moonlight', f'icons/{cursors.THEME}', 'kwin/effects/moonlight_login')
+        'wallpapers/MoonlightAthens', 'wallpapers/MoonlightLock', 'icons/moonlight', f'icons/{cursors.THEME}', 'kwin/effects/moonlight_login')
 SPDX = '# SPDX-FileCopyrightText: 2026 Alex Argiropoulos\n# SPDX-License-Identifier: GPL-2.0-or-later\n\n'
 
 
@@ -57,7 +57,7 @@ def colour_scheme():
 Color=%s
 ColorAmount=0
 ColorEffect=0
-ContrastAmount=0.6
+ContrastAmount=0.52
 ContrastEffect=1
 IntensityAmount=0
 IntensityEffect=0
@@ -116,17 +116,22 @@ landscape_sources = [os.path.join(ROOT, f) for f in
 
 
 def wallpaper():
-    base = 'wallpapers/MoonlightAthens'
-    write(f'{base}/metadata.json', json.dumps({'KPlugin': {
-        'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': 'MoonlightAthens', 'License': 'GPL-2.0-or-later', 'Name': 'Moonlight: Athens'}}, indent=4) + '\n')
-    images = os.path.join(OUT, base, 'contents', 'images')
-    os.makedirs(images, exist_ok=True)
     # Painted, not committed: it is 8 MB and comes out the same every time.
     png = os.path.join(ROOT, 'mockup', 'wallpaper.png')
     script = os.path.join(ROOT, 'mockup', 'wallpaper.py')
-    if not os.path.exists(png) or os.path.getmtime(png) < max(map(os.path.getmtime, [script, *landscape_sources])):
+    lock = os.path.join(ROOT, 'mockup', 'lock.png')
+    latest = max(map(os.path.getmtime, [script, *landscape_sources]))
+    if any(not os.path.exists(f) or os.path.getmtime(f) < latest
+           for f in (png, lock, os.path.join(ROOT, 'mockup', 'wallpaper.jpg'))):
         subprocess.run([sys.executable, script], check=True)
-    shutil.copy(png, os.path.join(images, '3840x2160.png'))
+    for ident, title, source in [('MoonlightAthens', 'Athens', png), ('MoonlightLock', 'Lock Screen', lock)]:
+        base = 'wallpapers/' + ident
+        write(f'{base}/metadata.json', json.dumps({'KPlugin': {
+            'Authors': [{'Name': 'Alex Argiropoulos'}], 'Id': ident, 'License': 'GPL-2.0-or-later',
+            'Name': 'Moonlight: ' + title}}, indent=4) + '\n')
+        images = os.path.join(OUT, base, 'contents', 'images')
+        os.makedirs(images, exist_ok=True)
+        shutil.copy(source, os.path.join(images, '3840x2160.png'))
 
 
 def live_wallpaper():
@@ -310,7 +315,7 @@ def licence():
     """Each part can be passed on without the others, so each has the licence, and names whose moon it shows."""
     for f in OURS:
         shutil.copy(os.path.join(ROOT, 'LICENSE'), os.path.join(OUT, f))
-    for f in ('plasma/look-and-feel/moonlight', 'wallpapers/MoonlightAthens'):     # the live wallpaper has its own
+    for f in ('plasma/look-and-feel/moonlight', 'wallpapers/MoonlightAthens', 'wallpapers/MoonlightLock'):     # the live wallpaper has its own
         write(f'{f}/contents/credits.txt', """The moon's face  NASA/Goddard Space Flight Center Scientific Visualization Studio, CGI Moon Kit
                  (Lunar Reconnaissance Orbiter): https://svs.gsfc.nasa.gov/4720
 The stars        Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren, 1991)

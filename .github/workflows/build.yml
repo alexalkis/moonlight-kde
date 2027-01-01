@@ -24,14 +24,7 @@ jobs:
 
       - name: Install build and test dependencies
         timeout-minutes: 5
-        run: |
-          ./install-deps-kubuntu.sh
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            qt6-declarative-dev libkf6coreaddons-dev \
-            fonts-ibm-plex python3-astropy dbus-daemon kwin-wayland kwin-style-breeze \
-            libgl1-mesa-dri libegl-mesa0 qt6-wayland qt6-declarative-dev-tools \
-            qml6-module-qtcore qml6-module-qtquick qml6-module-qtquick-window \
-            qml6-module-qtqml-workerscript qml6-module-qttest
+        run: ./install-deps-kubuntu.sh --tests
 
       - name: Build and run all tests
         # Use the system Python with APT packages and the runner's Node.js.
@@ -55,6 +48,10 @@ jobs:
           test ! -e "$theme/layouts/defaults"
           test -s "$XDG_DATA_HOME/plasma/wallpapers/moonlight.sky/contents/ui/main.qml"
 
+          test -s "$XDG_DATA_HOME/wallpapers/MoonlightLock/contents/images/3840x2160.png"
+          ./install.sh --uninstall
+          test -z "$(find "$XDG_DATA_HOME" ! -type d -print -quit)"
+
       - name: Check full installation and removal
         run: |
           export PATH="/usr/bin:/bin:$PATH"
@@ -72,6 +69,15 @@ jobs:
           grep -Eq '^widgetStyle=' "$theme/defaults"
           grep -Eq '^library=' "$theme/defaults"
 
+          # A second user removing the home theme must leave all shared plugins intact.
+          (
+            export HOME="$(mktemp -d)"
+            export XDG_DATA_HOME="$HOME/.local/share"
+            ./install.sh --home
+            ./install.sh --uninstall --home
+            test -z "$(find "$XDG_DATA_HOME" ! -type d -print -quit)"
+            for f in $files; do cmp "build/stage$plugins/$f" "$plugins/$f"; done
+          )
           ./install.sh --uninstall
           left="$(find "$XDG_DATA_HOME" ! -type d)"
           for f in $files; do
@@ -83,6 +89,9 @@ jobs:
           fi
           # Plasma's own window frames are still there.
           test -e "$plugins/org.kde.kdecoration3/org.kde.breeze.so"
+
+      - name: Build and verify portable downloads
+        run: ./package.sh
 
       - name: Save logs and widget galleries
         if: ${{ !cancelled() }}

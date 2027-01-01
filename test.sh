@@ -22,6 +22,7 @@ need "$(command -v cmake)" cmake
 need "$(command -v node)" nodejs
 need "$(command -v kwin_wayland)" kwin-wayland
 need "$(command -v dbus-run-session)" dbus-daemon
+need "$(command -v plasmashell)" plasma-workspace
 need "$qmltest" qt6-declarative-dev-tools
 need "$(python3 -c 'import astropy; print(1)' 2>/dev/null)" python3-astropy
 [ ${#missing[@]} = 0 ] || { echo "$0: first install ${missing[*]}" >&2; exit 1; }
@@ -81,6 +82,8 @@ check build-style bash -c 'build style kf6'
 report
 [ $failed = 0 ] || { echo "It does not build, so nothing was tested."; exit 1; }
 
+check plasma bash wallpaper/test/plasma.sh
+check scripts bash tests/scripts.sh
 check plugins bash -c plugins
 check gallery python3 style/test/check_gallery.py "$out"
 check motion "$out/style/motion"

@@ -2,7 +2,8 @@
 # Builds Moonlight and installs it for you.
 #   ./install.sh               all of it; sudo asks for your password for three files
 #   ./install.sh --home        no root: all but the window frames and the application style
-#   ./install.sh --uninstall   takes it all away again
+#   ./install.sh --uninstall   remove the installed theme and, for full installs, its plugins
+#   ./install.sh --uninstall --home   only remove this user’s files
 # It never switches anything on: at the end it says where to do that. Run it again to update,
 # also after an upgrade of Plasma.
 # SPDX-FileCopyrightText: 2026 Alex Argiropoulos
@@ -11,7 +12,17 @@ set -e
 cd "$(dirname "$(readlink -f "$0")")"
 die() { echo "$0: $*" >&2; exit 1; }
 
-case $1 in ''|--home|--uninstall) ;; *) sed -n '2,7s/^# //p' "$0"; [ "$1" = --help ]; exit ;; esac
+case $# in
+    0) ;;
+    1) case $1 in
+           --home|--uninstall) ;;
+           --help) sed -n '2,8s/^# //p' "$0"; exit ;;
+           *) die "unknown argument; see ./install.sh --help" ;;
+       esac ;;
+    2) [[ $1 == --uninstall && $2 == --home || $1 == --home && $2 == --uninstall ]] ||
+           die "expected --uninstall --home" ;;
+    *) die "too many arguments; see ./install.sh --help" ;;
+esac
 [ "$(id -u)" != 0 ] || die "run it as yourself, not as root: most of it goes in your home folder"
 share=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -24,34 +35,35 @@ frames=org.kde.kdecoration3/moonlight.so
 style=styles/moonlightstyle.so
 quick=moonlight/quickpaper.so      # paper for QML windows; the style loads it
 
-if [ "$1" = --uninstall ]; then
-    for f in plasma/look-and-feel/moonlight plasma/desktoptheme/moonlight plasma/wallpapers/moonlight.sky wallpapers/MoonlightAthens \
-             icons/moonlight icons/moonlight_cursors color-schemes/Moonlight.colors konsole/Moonlight.colorscheme kwin/effects/moonlight_login; do
-        [ -e "$share/$f" ] && rm -r "${share:?}/$f" && echo "removed $share/$f"
-    done
-    root=()
-    for f in "$frames" "$style" "$quick"; do
-        [ -n "$plugins" ] && [ -e "$plugins/$f" ] && root+=("$plugins/$f")
-    done
-    [ ${#root[@]} = 0 ] || sudo rm -v "${root[@]}"
-    [ -z "$plugins" ] || [ ! -d "$plugins/moonlight" ] || sudo rmdir "$plugins/moonlight"
-    echo "Moonlight is gone. Whatever still has it chosen in System Settings needs another choice."
+if [[ $1 == --uninstall || $2 == --uninstall ]]; then
+    # A home install can coexist with a full install by another user.
+    defaults=$share/plasma/look-and-feel/moonlight/contents/defaults
+    if (( $# == 1 )) && grep -qsFx 'widgetStyle=Moonlight' "$defaults"; then
+        # Keep the defaults in place if sudo is cancelled, so removal can be retried.
+        root=()
+        for f in "$frames" "$style" "$quick"; do
+            [ -n "$plugins" ] && [ -e "$plugins/$f" ] && root+=("$plugins/$f")
+        done
+        [ ${#root[@]} = 0 ] || sudo rm -v "${root[@]}"
+        [ -z "$plugins" ] || [ ! -d "$plugins/moonlight" ] || sudo rmdir "$plugins/moonlight"
+    else
+        echo "Leaving system plugins alone."
+    fi
+    ./install-home.sh --uninstall
     exit
 fi
 
 # What it takes to build. try.sh can do with development packages unpacked under build/.
-need=(python3 python3-numpy python3-pil librsvg2-bin fonts-ibm-plex)
+source ./dependencies.sh
+need=("${assets[@]}")
 if [ "$1" != --home ]; then
     [ -n "$plugins" ] || die "found no window frames of Plasma 6.3 or later; ./install.sh --home does without"
-    need+=(cmake make g++ qt6-base-dev qt6-declarative-dev)
-    [ -d build/kdecoration/usr ] || need+=(libkdecorations3-dev libkf6coreaddons-dev)
-    [ -d build/kf6/usr ] || need+=(libkf6style-dev libkf6windowsystem-dev libkf6colorscheme-dev libkf6config-dev)
+    need+=("${native[@]}")
+    [ -d build/kdecoration/usr ] || need+=("${frames_dev[@]}")
+    [ -d build/kf6/usr ] || need+=("${style_dev[@]}")
 fi
 if command -v dpkg-query > /dev/null; then
-    missing=()
-    for p in "${need[@]}"; do
-        [ "$(dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null)" = installed ] || missing+=("$p")
-    done
+    missing_packages "${need[@]}"
     if [ ${#missing[@]} != 0 ]; then
         [ "$1" != --home ] || die "first: sudo apt install ${missing[*]}"
         echo "Missing packages: ${missing[*]}"

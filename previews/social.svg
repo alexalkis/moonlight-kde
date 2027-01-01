@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640">
+  <title>Moonlight for KDE Plasma 6</title>
+  <image width="1280" height="720" xlink:href="desktop.jpg"/>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <text x="78" y="221" fill="#ffbe6b" font-size="24" font-weight="600" letter-spacing="5">KDE PLASMA 6</text>
+    <text x="70" y="342" fill="#e8ebfb" font-size="124" font-weight="500" letter-spacing="-5">Moonlight</text>
+    <text x="78" y="414" fill="#dfe6ff" font-size="34">A living sky over Athens</text>
+  </g>
+</svg>

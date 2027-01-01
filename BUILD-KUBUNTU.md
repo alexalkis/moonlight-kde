@@ -15,13 +15,13 @@ cd moonlight-kde
 
 Only the dependency script uses sudo. It checks installed packages and runs APT with the missing names. Enable the Ubuntu universe repository if APT cannot find the KDE packages. The build leaves your desktop settings and installed themes alone.
 
-For a faster rebuild, run `./build-kubuntu.sh`. Use `JOBS=1 ./build-kubuntu.sh` to reduce compiler memory use. Every build replaces `dist/share`. Clean mode also removes `build/kubuntu`, `build/cursors`, `build/wallpaper` and the generated `mockup/wallpaper.png` and `mockup/wallpaper.jpg` before rebuilding.
+For a faster rebuild, run `./build-kubuntu.sh`. Use `JOBS=1 ./build-kubuntu.sh` to reduce compiler memory use. Every build replaces `dist/share`. Clean mode also removes `build/kubuntu`, `build/cursors`, `build/wallpaper` and the generated `mockup/wallpaper.png`, `mockup/wallpaper.jpg` and `mockup/lock.png` before rebuilding.
 
 ## Dependencies
 
 - Python 3, NumPy, Pillow, tzdata and rsvg-convert generate the assets.
-- CMake, Make and G++ build the C++20 plugins. The KDE development packages supply KDecoration3, KStyle, KWindowSystem and KColorScheme. Qt 6 Base, Qt Declarative, KF6 CoreAddons and KF6 Config development files are also needed. On Kubuntu these normally come with the KDE packages.
-- IBM Plex Sans and Mono give the intended appearance. Install `fonts-ibm-plex` if missing.
+- CMake, Make and G++ build the C++20 plugins. The KDE development packages supply KDecoration3, KStyle, KWindowSystem and KColorScheme. Qt 6 Base, Qt Declarative, KF6 CoreAddons and KF6 Config development files are also needed. The installer requests these explicitly. The package lists live in `dependencies.sh`.
+- IBM Plex Sans and Mono give the intended appearance. The dependency script includes `fonts-ibm-plex`.
 
 Keep the images and compiled shaders from the checkout. Only shader authors need `qt6-shader-baker` for `python3 build.py --shader`. SciPy is only needed to regenerate the Milky Way image with `wallpaper/make_milky.py`.
 
@@ -55,11 +55,17 @@ XDG_DATA_HOME="$PWD/dist/share" QT_PLUGIN_PATH="$PWD/build/kubuntu/style/plugins
 The full suite also tests the sky calculations, weather and wallpaper. Install the extra test dependencies once, then run the suite from the repository root.
 
 ```bash
-sudo apt install nodejs python3-astropy qt6-declarative-dev-tools kwin-wayland dbus-daemon
+./install-deps-kubuntu.sh --tests
 ./test.sh
 ```
 
 The suite builds into `build/test`, regenerates `dist/share` and writes logs under `build/test/logs`. The QML tests start virtual KWin sessions and need permission to create local D-Bus and Wayland sockets.
+
+The Plasma smoke test starts a disposable shell, loads the built wallpaper and opens its settings component inside the wallpaper context. It checks the initial place and direction. The test modifies only its temporary copy of the package.
+
+## Portable packages
+
+With the test dependencies installed, run `./package.sh`. It rebuilds `dist/share` in home-only mode, packages the theme and the standalone wallpaper, and verifies both installations in a temporary home. The downloads and `SHA256SUMS` are in `dist/release`. To check downloaded files, run `sha256sum -c SHA256SUMS --ignore-missing` in the download directory.
 
 ## Preview or install
 
@@ -69,4 +75,4 @@ On Plasma Wayland, `./try.sh` opens a nested desktop with separate settings. It 
 
 [Build and test](https://github.com/alexalkis/moonlight-kde/actions/workflows/build.yml) runs on pushes to `main` and on pull requests. You can also start it from the Actions tab. A newer run on the same ref cancels the previous one.
 
-Each run starts on Ubuntu 26.04, builds from a fresh checkout with `./test.sh`, then checks `./install.sh --home` in a temporary home directory. Last it runs the full `./install.sh` and `./install.sh --uninstall`, and checks that nothing is left behind. Open the run and download `moonlight-test-results` for the logs and both widget galleries. The workflow keeps available results for seven days, including those from failed tests.
+Each run starts on Ubuntu 26.04, builds from a fresh checkout with `./test.sh`, then checks `./install.sh --home` in a temporary home directory. It verifies that removing a second user’s home installation preserves all three shared plugins, removes the full installation and tests both portable packages. Open the run and download `moonlight-test-results` for the logs and both widget galleries. The workflow keeps available results for seven days, including those from failed tests.
