@@ -17,3 +17,8 @@ __pycache__/
 
 # Local package inventory and build log from the Kubuntu VM
 /dependency-report.txt
+
+# Local climate collection tools, observations and credentials
+/climate-private/
+/moonlight-climate-private/
+.cdsapirc

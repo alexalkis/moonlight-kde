@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Moonlight and installs it for you.
-#   ./install.sh               all of it; sudo asks for your password for three files
+#   ./install.sh               full theme, using sudo for missing packages and three plugins
 #   ./install.sh --home        no root: all but the window frames and the application style
 #   ./install.sh --uninstall   remove the installed theme and, for full installs, its plugins
 #   ./install.sh --uninstall --home   only remove this user’s files
@@ -65,8 +65,9 @@ fi
 if command -v dpkg-query > /dev/null; then
     missing_packages "${need[@]}"
     if [ ${#missing[@]} != 0 ]; then
-        [ "$1" != --home ] || die "first: sudo apt install ${missing[*]}"
+        [ "$1" != --home ] || die "first: sudo apt update && sudo apt install ${missing[*]}"
         echo "Missing packages: ${missing[*]}"
+        sudo apt-get update
         sudo apt-get install "${missing[@]}"
     fi
 else

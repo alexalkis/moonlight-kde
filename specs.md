@@ -471,8 +471,25 @@ finished one was not timed.
 A real lock of twenty minutes, in which the monitor slept and was gone for a moment, showed that the new wallpaper
 did not catch up. That was replayed with two screens, one taken away and given back behind a stand-in for the lock, and mended.
 
-Not tried: a real sleep, the mended wallpaper in a real lock, a real battery (a stand-in was used), other graphics cards than an NVIDIA
-RTX 3080, X11, and turning a screen while it runs.
+**Laptop measurements, 2 January 2027.** On Kubuntu 26.10 running from a live USB, KWin reported
+the integrated AMD Radeon Graphics (`radeonsi`, Renoir, ACO, DRM 3.64, kernel 7.3.0-9-generic).
+With the desktop visible, we sampled `gpu_busy_percent` 60 times at half-second intervals per run.
+
+| Wallpaper | Power | Average GPU use | Peak GPU use |
+|---|---|---:|---:|
+| Normal, animation paused automatically | Battery | 0.00% | 0% |
+| Normal, live | AC | 0.80% | 23% |
+| Play the Night | Battery | 69.83% | 99% |
+
+Play the Night ran smoothly on battery with no visible stutter. In a separate check, `top` showed
+`plasmashell` at 0.3–0.7% CPU with the desktop visible and up to about 25% during Play the Night.
+
+The GPU readings cover the whole GPU and the CPU readings cover all of Plasma Shell. We did
+not measure a static wallpaper on this laptop, so we cannot isolate Moonlight's share. Brief
+bursts can fall between samples.
+
+Still untested are a real sleep, the mended wallpaper in a real lock, graphics cards other than
+the NVIDIA RTX 3080 and AMD Renoir, X11, and turning a screen while it runs.
 
 Known limits: windows that cover the desktop between them without being maximised do not stop it. In
 the overview a covered desktop shows the sky from when it was covered.
@@ -637,9 +654,14 @@ mockup/
 
 `./install.sh` is the way to install it. Only three files need root: the window frames, the application
 style, and the paper for QML windows, which the style loads. All the rest goes in `~/.local/share`. On Debian and Ubuntu it offers to install the packages it
-is missing. It was tried in a sandbox with a stand-in for sudo: installing, updating, uninstalling,
-`--home`, and a fresh copy without the packages. Not tried: the real sudo and apt, and other
-distributions.
+is missing. Sandbox tests used a stand-in for sudo to check installation, updates, removal,
+`--home` and a fresh copy without the packages.
+
+On the Kubuntu 26.10 live USB used for the laptop measurements, the first run of `./install.sh`
+failed. It succeeded after `sudo apt update && sudo apt dist-upgrade`. On a fresh boot from
+the same USB, `sudo apt update` alone was enough for the install to succeed. The full installer
+now runs `sudo apt-get update` before installing missing packages and skips APT when all the
+dependencies are present.
 
 Neither it nor `build.py --install` ever switches anything on. That is done in System Settings, under
 Global Theme, or with `plasma-apply-lookandfeel --apply moonlight`; `--resetLayout` adds the layout.

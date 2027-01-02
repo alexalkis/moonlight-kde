@@ -100,8 +100,9 @@ cd moonlight-kde
 ./install.sh
 ```
 
-On Debian and Ubuntu, the installer offers to install missing dependencies. It uses `sudo` for
-those packages and three system-wide plugins. The remaining files go in `~/.local/share` by default.
+On Debian and Ubuntu, if dependencies are missing, the installer refreshes the APT package lists
+and offers to install those packages. It uses `sudo` for these steps and for three system-wide
+plugins. The remaining files go in `~/.local/share` by default.
 
 To build the equivalent of the prebuilt theme from source, run `./install.sh --home` instead.
 This requires the build dependencies but no administrator privileges.
